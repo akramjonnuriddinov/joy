@@ -19,7 +19,7 @@ struct ChooserView: View {
                     ScrollView {
                         LazyVStack(spacing: 6) { ForEach(choices) { row($0) } }.padding(.trailing, 10)
                     }
-                    .frame(height: min(CGFloat(choices.count) * 42, 210))
+                    .frame(height: min(CGFloat(choices.count) * 42, 168))
                     footer
                 }
             } else {

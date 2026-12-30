@@ -33,11 +33,14 @@ final class Model: ObservableObject {
     private var codexCheckedAt = Date.distantPast
 
     /// Called when the panel opens. Codex is asked at most once a minute, because it starts a program.
-    func refreshLimits() {
+    func refreshLimits(now: Bool = false) {
         claude = ClaudeLimits.read()
-        guard Date.now.timeIntervalSince(codexCheckedAt) > 60 else { return }
+        guard now || Date.now.timeIntervalSince(codexCheckedAt) > 60 else { return }
         codexCheckedAt = .now
-        Task { codex = await Task.detached { CodexLimits.read() }.value }
+        Task { 
+            // Keep the last numbers if Codex doesn't answer this time.
+            if let limits = await Task.detached(operation: { CodexLimits.read() }).value { codex = limits }
+        }
     }
 
     private let notifier = Notifier()
@@ -132,6 +135,9 @@ final class Model: ObservableObject {
     var clean: [Junk] {
         Junk.allCases.filter { results[$0] == .size(0) && cleaning != $0 }
     }
+    var found: Int { rows.filter { size($0) > 0 }.count }
+    var total: Int64 { rows.reduce(0) { $0 + max(size($1), 0) } }
+
     private func size(_ junk: Junk) -> Int64 {
         if case .size(let size)? = results[junk] { return size }
         return -1

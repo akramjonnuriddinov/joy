@@ -7,61 +7,114 @@ struct PanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let space = model.space { header(space) }
+            Divider()
             if model.claude != nil || model.codex != nil {
-                LimitsCard(claude: model.claude, codex: model.codex)
-            } else {
+                LimitsSection(model: model)
                 Divider()
             }
-            ForEach(model.rows) { JunkRow(junk: $0, model: model) }
-            if !model.clean.isEmpty {
-                Text("Already clean: " + model.clean.map(\.title).joined(separator: ", "))
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            if let message = model.message {
-                Text(message).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-            }
-            Divider()
+            storage
+            if let message = model.message { note("info.circle", message).fontWeight(.medium) }
             if model.showsSettings { SettingsView(model: model) }
-            HStack {
-                Button(model.scanning ? "Scanning…" : "Scan again") { model.scan() }
-                    .disabled(model.scanning || model.cleaning != nil)
-                Spacer()
-                Button("Settings") { model.toggleSettings() }
-                Spacer()
-                Button("Quit") { NSApp.terminate(nil) }.disabled(model.cleaning != nil)
-            }
-            .buttonStyle(.borderless)
+            footer
         }
         .padding(14)
-        .frame(width: 360)
+        .frame(width: 400)
+    }
+
+    private var storage: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Clean Up Storage").font(.headline)
+                Spacer()
+                if model.total > 0 { Pill(text: "\(model.found) \(model.found == 1 ? "item" : "items") · \(model.total.asSize)") }
+            }
+            .padding(.bottom, 8)
+            ForEach(model.rows) { junk in
+                Divider()
+                JunkRow(junk: junk, model: model)
+            }
+            if !model.clean.isEmpty {
+                Divider()
+                note("checkmark.circle", "Already clean: " + model.clean.map(\.title).joined(separator: ", "), color: .green)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 9)
+            }
+        }
     }
 
     private func header(_ space: Disk.Space) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(space.free.asSize).font(.title2.bold()).monospacedDigit()
-                Text("free of \(space.total.asSize)").foregroundStyle(.secondary)
-                Spacer()
-                if model.isLow {
-                    Label("Low", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+        let used = Double(space.total - space.free) / Double(max(space.total, 1))
+        return HStack(spacing: 12) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: "/")).resizable().frame(width: 36, height: 36)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(space.free.asSize).font(.title3.bold()).monospacedDigit()
+                    Text("free of \(space.total.asSize)").foregroundStyle(.secondary)
+                    Spacer()
+                    Pill(text: "\(Int((used * 100).rounded()))% used", color: model.isLow ? .red : .primary)
                 }
-            }
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.quaternary)
-                    Capsule().fill(model.isLow ? Color.red : Color.accentColor)
-                        .frame(width: g.size.width * Double(space.total - space.free) / Double(max(space.total, 1)))
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.quaternary)
+                        Capsule().fill(model.isLow ? Color.red : Color.accentColor).frame(width: g.size.width * used)
+                    }
                 }
+                .frame(height: 8)
+                .accessibilityHidden(true)
             }
-            .frame(height: 6)
-            .accessibilityHidden(true)
         }
+    }
+
+    private func note(_ symbol: String, _ text: String, color: Color = .secondary) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 0) {
+            Button { model.scan() } label: {
+                Label(model.scanning ? "Scanning…" : "Scan again", systemImage: "arrow.triangle.2.circlepath")
+                    .frame(maxWidth: .infinity)
+            }
+            .disabled(model.scanning || model.cleaning != nil)
+            Divider()
+            Button { model.toggleSettings() } label: {
+                Label("Settings", systemImage: "gearshape").frame(maxWidth: .infinity)
+            }
+            Divider()
+            Button { NSApp.terminate(nil) } label: {
+                Label("Quit", systemImage: "power").frame(maxWidth: .infinity)
+            }
+            .disabled(model.cleaning != nil)
+        }
+        .buttonStyle(.borderless)
+        .labelStyle(.titleAndIcon)
+        .frame(height: 18)
+        .padding(.vertical, 8)
+        .modifier(CardBackground())
+    }
+}
+
+private struct Pill: View {
+    let text: String
+    var color: Color = .primary
+
+    var body: some View {
+        Text(text).font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(color)
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .background(.quaternary, in: Capsule())
     }
 }
 
 struct JunkRow: View {
     let junk: Junk
     @ObservedObject var model: Model
+    @State private var hovering = false
 
     private var size: Int64? {
         if case .size(let size)? = model.results[junk] { return size }
@@ -75,16 +128,14 @@ struct JunkRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Circle().fill(junk.isSafe ? Color.green : Color.yellow).frame(width: 8, height: 8)
-                    .accessibilityLabel(junk.isSafe ? "Safe to clean" : "Choose carefully")
+            HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(junk.title)
                     Text(detail).lineLimit(1).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if let size { Text(size.asSize).monospacedDigit().foregroundStyle(.secondary) }
-                action
+                action.frame(width: 62)
             }
             if model.choosing == junk { ChooserView(junk: junk, model: model) }
             if junk.isSafe, model.confirming == junk, let size {
@@ -99,21 +150,31 @@ struct JunkRow: View {
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
             }
         }
+        .padding(.vertical, 5)
+        .background {
+            // A little wider than the row, like a highlighted row in macOS menus.
+            RoundedRectangle(cornerRadius: 6).fill(.quaternary.opacity(hovering ? 0.6 : 0)).padding(.horizontal, -6)
+        }
+        .onHover { hovering = $0 }
     }
 
     @ViewBuilder private var action: some View {
+        let busy = model.cleaning != nil || model.scanning
         if model.cleaning == junk || (model.scanning && model.results[junk] == nil) {
-            ProgressView().controlSize(.small).frame(width: 58)
+            ProgressView().controlSize(.small)
         } else if junk.isSafe {
-            Button("Clean") { model.confirming = junk }
+            // Green means it can all be made again.
+            Button { model.confirming = junk } label: { Text("Clean").foregroundStyle(.white).frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent)
+                .tint(Color(red: 0.16, green: 0.5, blue: 0.27))
                 .controlSize(.small)
-                .frame(width: 58)
-                .disabled((size ?? 0) == 0 || model.cleaning != nil || model.scanning)
+                .disabled((size ?? 0) == 0 || busy)
         } else {
-            Button(model.choosing == junk ? "Close" : "Choose") { model.toggleChooser(junk) }
-                .controlSize(.small)
-                .frame(width: 58)
-                .disabled((size ?? 0) == 0 || model.cleaning != nil || model.scanning)
+            Button { model.toggleChooser(junk) } label: {
+                Text(model.choosing == junk ? "Close" : "Choose").frame(maxWidth: .infinity)
+            }
+            .controlSize(.small)
+            .disabled((size ?? 0) == 0 || busy)
         }
     }
 }
