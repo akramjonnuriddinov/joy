@@ -2,6 +2,7 @@
 # ./build.sh        builds build/Joy.app for this Mac
 # ./build.sh share  builds docs/Joy.dmg, the website's download: Apple and Intel Macs, no personal certificate, no company logos
 set -euo pipefail
+version=0.3 # change this for every release
 cd "$(dirname "$0")"
 app=build/Joy.app
 flags=(-c release)
@@ -14,7 +15,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build "${flags[@]}" --show-bin-path)/Joy" "$app/Contents/MacOS/Joy"
 cp Tools/Joy.icns "$app/Contents/Resources/Joy.icns"
-cat > "$app/Contents/Info.plist" <<'P'
+cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -23,8 +24,8 @@ cat > "$app/Contents/Info.plist" <<'P'
 <key>CFBundleIconFile</key><string>Joy</string>
 <key>CFBundleIdentifier</key><string>local.joy.app</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.2</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$version</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
@@ -35,7 +36,8 @@ if [ "${1:-}" = share ]; then
   # The window people see after opening the download: Joy next to a link to Applications.
   ln -sfn /Applications build/share/Applications
   hdiutil create -quiet -ov -volname Joy -srcfolder build/share -fs HFS+ -format UDZO docs/Joy.dmg
-  echo "Ready to share: docs/Joy.dmg"
+  swift Tools/sign.swift docs/Joy.dmg "$version" > build/update.json && mv build/update.json docs/update.json
+  echo "Ready to share: docs/Joy.dmg and docs/update.json, version $version"
 else
   # The same certificate each time, so macOS keeps Joy's permissions after a rebuild.
   identity=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')

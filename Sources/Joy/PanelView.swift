@@ -29,12 +29,18 @@ struct PanelView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let space = model.space { header(space) }
+            if let update = model.update { updateLine(update) }
             Divider()
             if LimitsSection.isNeeded(model) {
                 LimitsSection(model: model)
                 Divider()
             }
-            storage
+            // One long list at a time, so the panel fits on the screen.
+            if !model.showsSystemData {
+                storage
+                Divider()
+            }
+            SystemDataSection(model: model)
             if let message = model.message { note("info.circle", message).fontWeight(.medium) }
             if model.showsSettings { SettingsView(model: model) }
         }
@@ -83,6 +89,25 @@ struct PanelView: View {
                 .accessibilityHidden(true)
             }
         }
+    }
+
+    private func updateLine(_ update: Updates.Release) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Joy \(update.version) is ready")
+                Spacer()
+                if model.updating { ProgressView().controlSize(.small) }
+                Button { model.installUpdate() } label: { Text(model.updating ? "Updating…" : "Update").frame(minWidth: 50) }
+                    .controlSize(.small)
+                    .disabled(model.updating || model.cleaning != nil)
+            }
+            if let problem = model.updateProblem {
+                Text(problem).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .modifier(CardBackground())
     }
 
     private func note(_ symbol: String, _ text: String, color: Color = .secondary) -> some View {

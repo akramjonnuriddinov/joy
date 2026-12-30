@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import JoyCore
 import os
 import ServiceManagement
 import UserNotifications
@@ -56,22 +58,55 @@ enum LoginItem {
     }
 }
 
-#if SHARE
-/// Counts one install, the first time Joy opens on a Mac. The website tells people about it.
-/// It sends only Joy's and macOS's versions: no name, no ID, nothing about files or limits.
-enum InstallCount {
-    private static let key = "installCounted"
+/// This copy of Joy.
+enum App {
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    /// Only the build from the website updates itself and counts. The developer's own build does neither.
+    #if SHARE
+    static let isShared = true
+    #else
+    static let isShared = false
+    #endif
 
-    static func send() async {
-        guard !UserDefaults.standard.bool(forKey: key) else { return }
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        let system = ProcessInfo.processInfo.operatingSystemVersion
-        var request = URLRequest(url: URL(string: "https://joyapp.goatcounter.com/count?p=install&t=Joy%20installed&e=true")!)
-        request.setValue("Joy/\(version) (Macintosh; macOS \(system.majorVersion).\(system.minorVersion))", forHTTPHeaderField: "User-Agent")
-        // Offline or blocked: try again the next time Joy opens.
-        guard let (_, response) = try? await URLSession(configuration: .ephemeral).data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200 else { return }
-        UserDefaults.standard.set(true, forKey: key)
+    static var site: URL {
+        #if DEBUG
+        if let test = ProcessInfo.processInfo.environment["JOY_SITE"].flatMap(URL.init(string:)) { return test }
+        #endif
+        return Updates.site
+    }
+
+    /// Opens Joy again after this copy has quit.
+    @MainActor static func restart() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", #"while kill -0 "$0" 2>/dev/null; do sleep 0.2; done; open "$1""#,
+                             String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath]
+        guard (try? process.run()) != nil else { return }
+        NSApp.terminate(nil)
     }
 }
-#endif
+
+/// Anonymous counts, which the website tells people about: one when Joy is installed, and one a day while it's used.
+/// They contain only Joy's and macOS's versions: no name, no ID, nothing about files or limits.
+enum Count {
+    static func installOnce() async {
+        guard App.isShared, !UserDefaults.standard.bool(forKey: "installCounted") else { return }
+        // Offline or blocked: try again the next time Joy opens.
+        if await send("install", "Joy installed") { UserDefaults.standard.set(true, forKey: "installCounted") }
+    }
+
+    static func active() async {
+        guard App.isShared, App.site == Updates.site else { return }
+        _ = await send("active", "Joy used today")
+    }
+
+    private static func send(_ name: String, _ title: String) async -> Bool {
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        var url = URLComponents(string: "https://joyapp.goatcounter.com/count")!
+        url.queryItems = [.init(name: "p", value: name), .init(name: "t", value: title), .init(name: "e", value: "true")]
+        var request = URLRequest(url: url.url!)
+        request.setValue("Joy/\(App.version) (Macintosh; macOS \(system.majorVersion).\(system.minorVersion))", forHTTPHeaderField: "User-Agent")
+        guard let (_, response) = try? await URLSession(configuration: .ephemeral).data(for: request) else { return false }
+        return (response as? HTTPURLResponse)?.statusCode == 200
+    }
+}

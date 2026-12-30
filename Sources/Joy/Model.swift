@@ -14,6 +14,22 @@ final class Model: ObservableObject {
     @Published private(set) var choices: [Choice]?
     @Published private(set) var selected: Set<String> = []
 
+    /// A newer Joy, once it's found.
+    @Published private(set) var update: Updates.Release?
+    @Published private(set) var updating = false
+    @Published private(set) var updateProblem: String?
+    @Published var checksForUpdates: Bool {
+        didSet {
+            UserDefaults.standard.set(checksForUpdates, forKey: "checksForUpdates")
+            if checksForUpdates { checkForUpdate() } else { update = nil }
+        }
+    }
+    @Published private(set) var showsSystemData = false
+    /// Biggest first. Grows while Joy is still measuring.
+    @Published private(set) var systemData: [SystemData.Part] = []
+    @Published private(set) var measuringSystemData = false
+    private var systemDataMeasuredAt = Date.distantPast
+
     static let limits = [10, 20, 50, 100]
     /// Below this, the menu bar turns red and Joy warns once.
     @Published var lowLimitGB: Int {
@@ -83,9 +99,39 @@ final class Model: ObservableObject {
     private var timer: Timer?
 
     init() {
-        UserDefaults.standard.register(defaults: ["lowLimitGB": 20, "notifies": true])
+        UserDefaults.standard.register(defaults: ["lowLimitGB": 20, "notifies": true, "checksForUpdates": true])
         lowLimitGB = max(1, UserDefaults.standard.integer(forKey: "lowLimitGB"))
         notifies = UserDefaults.standard.bool(forKey: "notifies")
+        checksForUpdates = UserDefaults.standard.bool(forKey: "checksForUpdates")
+    }
+
+    // MARK: Updates
+
+    /// Once a day. Joy never installs an update by itself, because people should know when an app that deletes files changes.
+    private func checkForUpdate(now: Bool = true) {
+        let last = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "updateCheckedAt"))
+        let due = abs(last.timeIntervalSinceNow) > 86_400
+        guard App.isShared, checksForUpdates, !updating, now || due else { return }
+        UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "updateCheckedAt")
+        Task {
+            if due { await Count.active() }
+            if let found = await Updates.newer(than: App.version, site: App.site) { update = found }
+        }
+    }
+
+    func installUpdate() {
+        guard let update, !updating, cleaning == nil else { return }
+        updating = true
+        updateProblem = nil
+        Task {
+            do {
+                try await Task.detached { try await Updates.install(update, over: Bundle.main.bundleURL, site: App.site) }.value
+                App.restart()
+            } catch {
+                updateProblem = error.localizedDescription
+            }
+            updating = false
+        }
     }
 
     private func askPermission() {
@@ -108,8 +154,10 @@ final class Model: ObservableObject {
             Task { @MainActor in
                 self?.space = Disk.space()
                 self?.readClaude()
+                self?.checkForUpdate(now: false)
             }
         }
+        checkForUpdate()
         if notifies { notificationsBlocked = true; askPermission() } // blocked until macOS answers
         scan()
     }
@@ -117,6 +165,7 @@ final class Model: ObservableObject {
     func scan() {
         guard !scanning, cleaning == nil else { return }
         refreshLimits(now: true)
+        systemDataMeasuredAt = .distantPast
         scanning = true
         message = nil
         closeChooser()
@@ -133,10 +182,39 @@ final class Model: ObservableObject {
     }
 
     func clean(_ junk: Junk) {
-        guard junk.isSafe, cleaning == nil, !scanning else { return }
+        guard junk.isSafe, cleaning == nil, !scanning, !updating else { return }
         closeChooser()
         run(junk) {
             try Cleaner.clean(junk)
+        }
+    }
+
+    // MARK: System Data
+
+    /// Measured only when the user asks, because it reads many folders. The result is kept for 10 minutes or until “Scan again”.
+    func toggleSystemData() {
+        let open = !showsSystemData
+        closeChooser()
+        message = nil
+        showsSettings = false
+        showsSystemData = open
+        guard open, !measuringSystemData, Date.now.timeIntervalSince(systemDataMeasuredAt) > 600 else { return }
+        measuringSystemData = true
+        Task {
+            var parts: [SystemData.Part] = []
+            await withTaskGroup(of: [SystemData.Part].self) { group in
+                for source in SystemData.Source.allCases {
+                    group.addTask(priority: .utility) { SystemData.parts(source) }
+                }
+                for await found in group {
+                    parts = (parts + found).sorted { $0.size > $1.size }
+                    // The second time, keep the old list until the new one is complete.
+                    if systemData.count <= parts.count { systemData = parts }
+                }
+            }
+            systemData = parts
+            systemDataMeasuredAt = .now
+            measuringSystemData = false
         }
     }
 
@@ -179,6 +257,7 @@ final class Model: ObservableObject {
     }
 
     private func closeChooser() {
+        showsSystemData = false
         choosing = nil
         choices = nil
         selected = []
@@ -208,7 +287,7 @@ final class Model: ObservableObject {
     }
 
     func deleteSelected() {
-        guard let junk = choosing, confirming == junk, !selected.isEmpty, cleaning == nil, !scanning else { return }
+        guard let junk = choosing, confirming == junk, !selected.isEmpty, cleaning == nil, !scanning, !updating else { return }
         let ids = selected
         run(junk, done: junk != .simulators ? "Moved to the Trash. Empty the Trash to free the space." : nil) {
             try Choices.delete(ids, of: junk)

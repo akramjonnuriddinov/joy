@@ -43,9 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         updateButton()
         model.start()
-        #if SHARE
-        Task { await InstallCount.send() }
-        #endif
+        Task { await Count.installOnce() }
         #if DEBUG
         if CommandLine.arguments.contains("--probe") { probe() }
         #endif
@@ -125,6 +123,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 fflush(stdout)
                 return NSApp.terminate(nil)
             }
+            if CommandLine.arguments.contains("system") {
+                item?.button?.performClick(nil)
+                let start = Date()
+                model.toggleSystemData()
+                await report("system-start")
+                while model.measuringSystemData { try? await Task.sleep(for: .milliseconds(200)) }
+                print("seconds", Date().timeIntervalSince(start))
+                for p in model.systemData { print(p.size.asSize, "|", p.title, "|", p.advice) }
+                print("still measuring", model.measuringSystemData, "sources", SystemData.Source.allCases.count)
+                if !popover.isShown { item?.button?.performClick(nil) }
+                if !model.showsSystemData { model.toggleSystemData() }
+                await report("system")
+                fflush(stdout)
+                return NSApp.terminate(nil)
+            }
+            if CommandLine.arguments.contains("update") {
+                for _ in 0..<50 where model.update == nil { try? await Task.sleep(for: .milliseconds(200)) }
+                item?.button?.performClick(nil)
+                await report("update")
+                model.installUpdate() // restarts Joy if it works
+                while model.updating { try? await Task.sleep(for: .milliseconds(200)) }
+                print("found", model.update?.version ?? "none", "problem", model.updateProblem ?? "none")
+                await report("update-problem")
+                fflush(stdout)
+                return NSApp.terminate(nil)
+            }
             if CommandLine.arguments.contains("closing") {
                 await checkClosing()
                 fflush(stdout)
@@ -151,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
         func check(_ step: String, open: Bool) async {
             try? await Task.sleep(for: .milliseconds(400))
-            let fresh = model.choosing == nil && !model.showsSettings && model.selected.isEmpty
+            let fresh = model.choosing == nil && !model.showsSettings && !model.showsSystemData && model.selected.isEmpty
             print(step, popover.isShown == open && (open || fresh && monitors.isEmpty) ? "ok" : "WRONG")
         }
         if !popover.isShown { button.performClick(nil) }

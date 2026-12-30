@@ -15,10 +15,15 @@ struct SettingsView: View {
                 Text("Allow Joy in System Settings → Notifications.").font(.caption).foregroundStyle(.secondary)
             }
             Toggle("Open Joy when I log in", isOn: Binding(get: { opensAtLogin }, set: setLogin))
+            if App.isShared {
+                Toggle("Check for updates once a day", isOn: $model.checksForUpdates)
+                    .help("Also counts one active Mac, without a name or ID")
+            }
             if model.claudeState == .connected {
                 Button("Disconnect Claude", action: model.disconnectClaude)
                     .help("Puts your earlier Claude Code status line back")
             }
+            Text("Joy \(App.version)").font(.caption).foregroundStyle(.secondary)
             if let problem { Text(problem).font(.caption).foregroundStyle(.secondary) }
         }
         .controlSize(.small)

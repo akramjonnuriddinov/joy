@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import JoyCore
 
@@ -477,5 +478,61 @@ final class JoyCoreTests: XCTestCase {
         let start = Date()
         XCTAssertNotEqual(Shell.run("/bin/sleep", ["20"], timeout: 0.5)?.status, 0)
         XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+    }
+
+    // MARK: System Data
+
+    func testReadsFolderSizes() {
+        XCTAssertEqual(SystemData.parse("8\t/a b\n  1024\t/c\nbroken\n"), ["/a b": 8192, "/c": 1_048_576])
+    }
+
+    func testMakesAppNamesReadable() {
+        XCTAssertEqual(SystemData.appName("Notion"), "Notion")
+        XCTAssertEqual(SystemData.appName("com.google.antigravity"), "Antigravity")
+        XCTAssertEqual(SystemData.appName("6N38VWS5BX.com.company.Some-App"), "Some App")
+        XCTAssertEqual(SystemData.appName("com.spotify.client"), "Spotify")
+    }
+
+    func testReadsSimulatorSystems() {
+        let json = #"{"A":{"version":"26.4","sizeBytes":8000000000,"runtimeIdentifier":"com.apple.CoreSimulator.SimRuntime.iOS-26-4"},"B":{"version":"1"}}"#
+        let parts = SystemData.parseSimulatorSystems(Data(json.utf8))
+        XCTAssertEqual(parts.map(\.title), ["iOS 26.4 simulator system"])
+        XCTAssertEqual(parts.map(\.size), [8_000_000_000])
+    }
+
+    /// Emulators have their own row, so only the rest of .android may be counted here.
+    func testSystemDataLeavesOutWhatOtherRowsCover() throws {
+        func file(_ path: String, megabytes: Int) throws {
+            try write(path)
+            try Data(repeating: 1, count: megabytes * 1_048_576).write(to: home.appending(path: path))
+        }
+        try file(".android/avd/phone.img", megabytes: 8)
+        try file(".tool/data", megabytes: 6)
+        try file(".small/data", megabytes: 1)
+        let parts = SystemData.parts(.hidden, home: home, smallest: 3_000_000)
+        XCTAssertEqual(parts.map(\.title), [".tool"])
+        XCTAssertEqual(Double(parts.first?.size ?? 0), 6 * 1_048_576, accuracy: 500_000)
+    }
+
+    // MARK: Updates
+
+    func testComparesVersions() {
+        XCTAssertTrue(Updates.isNewer("0.10", than: "0.9"))
+        XCTAssertTrue(Updates.isNewer("1.0", than: "0.99"))
+        XCTAssertFalse(Updates.isNewer("0.3", than: "0.3"))
+        XCTAssertFalse(Updates.isNewer("0.2", than: "0.3"))
+    }
+
+    func testAcceptsOnlySignedUpdates() throws {
+        let secret = Curve25519.Signing.PrivateKey(), key = secret.publicKey.rawRepresentation.base64EncodedString()
+        let signature = try secret.signature(for: Data("Joy update\n0.4\nabc".utf8)).base64EncodedString()
+        func json(_ version: String, _ hash: String) -> Data {
+            Data(#"{"version": "\#(version)", "sha256": "\#(hash)", "signature": "\#(signature)"}"#.utf8)
+        }
+        XCTAssertEqual(Updates.verified(json("0.4", "abc"), key: key)?.version, "0.4")
+        XCTAssertNil(Updates.verified(json("0.5", "abc"), key: key), "another version")
+        XCTAssertNil(Updates.verified(json("0.4", "abd"), key: key), "another file")
+        XCTAssertNil(Updates.verified(json("0.4", "abc"), key: Updates.publicKey), "someone else's key")
+        XCTAssertNil(Updates.verified(Data("<html>".utf8), key: key))
     }
 }

@@ -18,6 +18,14 @@ public enum Disk {
         return Space(free: Int64(free), total: Int64(total))
     }
 
+    /// What macOS can delete by itself when it needs room. System Settings already counts it as free.
+    public static func purgeable() -> Int64 {
+        let home = URL(fileURLWithPath: NSHomeDirectory())
+        guard let v = try? home.resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeAvailableCapacityForImportantUsageKey]),
+              let empty = v.volumeAvailableCapacity, let all = v.volumeAvailableCapacityForImportantUsage else { return 0 }
+        return max(0, all - Int64(empty))
+    }
+
     /// Space the folder really uses on disk. Links are not followed.
     public static func size(of folder: URL) -> Int64 {
         let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .isRegularFileKey]
