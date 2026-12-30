@@ -3,7 +3,7 @@ import Foundation
 /// The kinds of developer junk Joy knows about. Nothing outside this list is ever touched.
 public enum Junk: String, CaseIterable, Identifiable, Sendable {
     case xcode, gradle, docker, packages
-    case simulators, emulators, archives, claude, codex, cursor
+    case nodeModules, simulators, emulators, archives, claude, codex, cursor
 
     public var id: String { rawValue }
 
@@ -13,6 +13,7 @@ public enum Junk: String, CaseIterable, Identifiable, Sendable {
         case .gradle: "Gradle cache"
         case .docker: "Docker build cache"
         case .packages: "Package downloads"
+        case .nodeModules: "node_modules"
         case .simulators: "iOS simulators"
         case .emulators: "Android emulators"
         case .archives: "Xcode archives"
@@ -28,6 +29,7 @@ public enum Junk: String, CaseIterable, Identifiable, Sendable {
         case .gradle: "Next Android build will be slower"
         case .docker: "Containers and databases stay"
         case .packages: "npm, Go, Swift, Homebrew…"
+        case .nodeModules: "By project, oldest first"
         case .simulators, .emulators: "Apps inside them are deleted too"
         case .archives: "Old builds of your released apps"
         case .claude: "Never your chats or settings"
@@ -40,16 +42,16 @@ public enum Junk: String, CaseIterable, Identifiable, Sendable {
     public var isSafe: Bool {
         switch self {
         case .xcode, .gradle, .docker, .packages: true
-        case .simulators, .emulators, .archives, .claude, .codex, .cursor: false
+        case .nodeModules, .simulators, .emulators, .archives, .claude, .codex, .cursor: false
         }
     }
 
-    /// The folders this junk lives in. Docker is measured by asking Docker itself.
+    /// The folders this junk lives in. Docker is asked directly, and node_modules are searched for.
     public func folders(home: URL) -> [URL] {
         let paths: [String] = switch self {
         case .xcode: ["Library/Developer/Xcode/DerivedData"]
         case .gradle: [".gradle/caches"]
-        case .docker: []
+        case .docker, .nodeModules: []
         case .packages: [
             ".npm/_cacache", "Library/Caches/Yarn", "Library/Caches/pnpm", "Library/Caches/go-build",
             "Library/Caches/org.swift.swiftpm", "Library/Caches/Homebrew", "Library/Caches/CocoaPods",

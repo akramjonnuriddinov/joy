@@ -12,6 +12,9 @@ public enum Scanner {
         let exists = junk.folders(home: home).contains { FileManager.default.fileExists(atPath: $0.path) }
         switch junk {
         case .docker: return Docker.buildCacheSize()
+        case .nodeModules:
+            let list = (try? Choices.list(junk, home: home)) ?? []
+            return list.isEmpty ? .missing : .size(list.reduce(0) { $0 + $1.size })
         case _ where !exists: return .missing
         case .claude:
             // Part of this folder is the version in use, so count only what can be removed.

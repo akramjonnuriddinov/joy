@@ -238,6 +238,44 @@ final class JoyCoreTests: XCTestCase {
         }
     }
 
+    func testNodeModulesByProject() throws {
+        // A monorepo with two installs, a plain project, and things that must not be offered.
+        try write("Developer/mono/.git/HEAD")
+        try write("Developer/mono/package.json")
+        try write("Developer/mono/node_modules/a/index.js")
+        try write("Developer/mono/packages/web/package.json")
+        try write("Developer/mono/packages/web/node_modules/.pnpm/b.js")
+        try write("Developer/mono/packages/web/src/app.ts")
+        try write("Developer/plain/package.json")
+        try write("Developer/plain/node_modules/c/package.json")
+        try write("Developer/plain/node_modules/c/node_modules/d/index.js")
+        try write("Developer/no-package/node_modules/x.js")
+        try write("Library/thing/package.json")
+        try write("Library/thing/node_modules/x.js")
+        try write(".hidden/package.json")
+        try write(".hidden/node_modules/x.js")
+        try fm.createSymbolicLink(at: home.appending(path: "Developer/link"), withDestinationURL: home.appending(path: "Library/thing"))
+        let old = Date(timeIntervalSince1970: 1_000_000)
+        try fm.setAttributes([.modificationDate: old], ofItemAtPath: home.appending(path: "Developer/plain/package.json").path)
+
+        let list = try Choices.list(.nodeModules, home: home)
+        XCTAssertEqual(list.map(\.title), ["plain", "mono"]) // oldest first
+        XCTAssertTrue(list[1].detail.contains("pnpm"))
+        guard case .size(let size) = Scanner.measure(.nodeModules, home: home) else { return XCTFail() }
+        XCTAssertEqual(size, list.reduce(0) { $0 + $1.size })
+
+        let remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
+        XCTAssertThrowsError(try Choices.delete([list[1].id], of: .nodeModules, home: home, isUsed: { _ in true }, trash: remove))
+        XCTAssertTrue(exists("Developer/mono/node_modules"))
+        try Choices.delete([list[1].id], of: .nodeModules, home: home, isUsed: { _ in false }, trash: remove)
+        XCTAssertFalse(exists("Developer/mono/node_modules"))
+        XCTAssertFalse(exists("Developer/mono/packages/web/node_modules"))
+        for kept in ["Developer/mono/packages/web/src/app.ts", "Developer/mono/package.json", "Developer/plain/node_modules/c",
+                     "Developer/no-package/node_modules/x.js", "Library/thing/node_modules/x.js", ".hidden/node_modules/x.js"] {
+            XCTAssertTrue(exists(kept), kept)
+        }
+    }
+
     func testReadsSimulatorsAndLocksRunningOnes() throws {
         let json = #"{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"udid":"A","name":"iPhone 17","state":"Booted","dataPath":"/x"},{"udid":"B","name":"iPad","state":"Shutdown","dataPath":"/yy"}]}}"#
         let list = try Choices.parseSimulators(json) { Int64($0.count) }

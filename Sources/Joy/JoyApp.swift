@@ -99,12 +99,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     #if DEBUG
     /// Opens the real panel, changes its content and prints the window height next to the height it needs.
     private func probe() {
+        if CommandLine.arguments.contains("list") {
+            let start = Date()
+            for c in (try? Choices.list(.nodeModules)) ?? [] { print(c.id, "|", c.detail, "|", c.size.asSize, "|", c.locked ?? "") }
+            print("seconds", Date().timeIntervalSince(start))
+            fflush(stdout)
+            exit(0)
+        }
         Task {
             while model.scanning { try? await Task.sleep(for: .milliseconds(200)) }
             if CommandLine.arguments.contains("limits") {
                 while model.codex == nil { try? await Task.sleep(for: .milliseconds(200)) }
                 item?.button?.performClick(nil)
-                model.toggleChooser(.cursor)
+                model.toggleChooser(.nodeModules)
                 while model.choices == nil, model.choosing != nil { try? await Task.sleep(for: .milliseconds(100)) }
                 await report("limits")
                 fflush(stdout)

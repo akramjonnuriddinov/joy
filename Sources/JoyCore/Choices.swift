@@ -92,6 +92,7 @@ public enum Choices {
     private static func files(_ junk: Junk, home: URL, isUsed: (String) -> Bool, size: (URL) -> Int64) -> [Item] {
         let roots = junk.folders(home: home)
         switch junk {
+        case .nodeModules: return nodeModules(home: home, isUsed: isUsed, size: size)
         case .codex: return codexTools(roots[1], isUsed: isUsed, size: size) + codexImages(roots[0], size: size)
         case .emulators: return emulators(roots[0], isUsed: isUsed, size: size)
         case .archives: return archives(roots[0], size: size)
@@ -113,6 +114,31 @@ public enum Choices {
     }
 
     private static func day(_ url: URL) -> String { date(url).formatted(date: .abbreviated, time: .omitted) }
+
+    /// Oldest projects first, because those are the ones you probably don't need installed.
+    private static func nodeModules(home: URL, isUsed: (String) -> Bool, size: (URL) -> Int64) -> [Item] {
+        let projects = NodeProject.find(home: home)
+        let sizes = parallel(projects) { $0.modules.reduce(0) { $0 + size($1) } }
+        let dates = parallel(projects, \.lastWorked)
+        return projects.indices.sorted { dates[$0] < dates[$1] }.map { i in
+            let project = projects[i]
+            return Item(choice: Choice(
+                id: project.folder.path, title: project.name,
+                detail: dates[i].formatted(date: .abbreviated, time: .omitted) + (project.usesPnpm ? ", pnpm: frees less" : ""),
+                size: sizes[i], locked: isUsed(project.folder.path + "/") ? "Running now" : nil), urls: project.modules)
+        }
+    }
+
+    /// Does slow file work for several projects at once.
+    private static func parallel<T, R>(_ items: [T], _ work: (T) -> R) -> [R] {
+        var results = [R?](repeating: nil, count: items.count)
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: items.count) { i in
+            let result = work(items[i])
+            lock.withLock { results[i] = result }
+        }
+        return results.map { $0! }
+    }
 
     /// Only folders Cursor makes again by itself, and its snapshots. Chats and settings are in "User", which Joy leaves alone.
     private static func cursor(_ roots: [URL], isUsed: (String) -> Bool, size: (URL) -> Int64) -> [Item] {
