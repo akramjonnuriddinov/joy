@@ -55,3 +55,23 @@ enum LoginItem {
         if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
     }
 }
+
+#if SHARE
+/// Counts one install, the first time Joy opens on a Mac. The website tells people about it.
+/// It sends only Joy's and macOS's versions: no name, no ID, nothing about files or limits.
+enum InstallCount {
+    private static let key = "installCounted"
+
+    static func send() async {
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        var request = URLRequest(url: URL(string: "https://joyapp.goatcounter.com/count?p=install&t=Joy%20installed&e=true")!)
+        request.setValue("Joy/\(version) (Macintosh; macOS \(system.majorVersion).\(system.minorVersion))", forHTTPHeaderField: "User-Agent")
+        // Offline or blocked: try again the next time Joy opens.
+        guard let (_, response) = try? await URLSession(configuration: .ephemeral).data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return }
+        UserDefaults.standard.set(true, forKey: key)
+    }
+}
+#endif

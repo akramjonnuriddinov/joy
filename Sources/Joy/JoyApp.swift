@@ -43,6 +43,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         updateButton()
         model.start()
+        #if SHARE
+        Task { await InstallCount.send() }
+        #endif
         #if DEBUG
         if CommandLine.arguments.contains("--probe") { probe() }
         #endif

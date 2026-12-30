@@ -54,7 +54,7 @@
       <img class="icon" src="icon.png" alt="">
       <h1>Your Mac is full. Joy shows you why.</h1>
       <p class="lead">Joy lives in your menu bar. It finds the space your developer tools quietly take, and helps you get it back.</p>
-      <a class="download" href="Joy.dmg" download>Download for Mac</a>
+      <a class="download" href="Joy.dmg" download data-goatcounter-click="download" data-goatcounter-title="Download for Mac">Download for Mac</a>
       <p class="needs">Free. For macOS 14 or newer, Apple silicon and Intel.<br><a href="#first-open">How to open it the first time</a></p>
     </div>
     <img class="panel" src="panel.png" width="800" height="1226" alt="The Joy panel: free disk space, Claude and Codex limits, and a list of developer files to clean up with their sizes.">
@@ -95,7 +95,7 @@
       <dt>Your status line</dt>
       <dd>To show Claude limits, Joy adds itself to Claude Code’s status line, only if you click Connect. Yours keeps working, and you can disconnect in Settings.</dd>
       <dt>Your privacy</dt>
-      <dd>Joy has no account, no ads and no tracking.</dd>
+      <dd>Joy has no account and no ads. The first time it opens, it counts one install, with only the Joy and macOS versions. It never sends your name, your files or your limits. This site counts visits and downloads without cookies.</dd>
     </dl>
   </section>
 </main>
@@ -106,5 +106,6 @@
   // After the download starts, show how to open the app, because macOS blocks it the first time.
   document.querySelector('.download').addEventListener('click', () => setTimeout(() => { location.hash = 'first-open' }, 600))
 </script>
+<script data-goatcounter="https://joyapp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
