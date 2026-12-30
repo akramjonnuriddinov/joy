@@ -76,12 +76,12 @@ final class Model: ObservableObject {
             Task { @MainActor in self?.space = Disk.space() }
         }
         if notifies { notificationsBlocked = true; askPermission() } // blocked until macOS answers
-        refreshLimits()
         scan()
     }
 
     func scan() {
         guard !scanning, cleaning == nil else { return }
+        refreshLimits(now: true)
         scanning = true
         message = nil
         closeChooser()

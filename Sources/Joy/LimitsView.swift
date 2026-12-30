@@ -1,30 +1,18 @@
 import JoyCore
 import SwiftUI
 
-/// "AI Usage": one card for each tool, side by side.
+/// The AI limits: one card for each tool.
 struct LimitsSection: View {
     @ObservedObject var model: Model
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: "sparkles").foregroundStyle(.secondary).accessibilityHidden(true)
-                Text("AI Usage").fontWeight(.semibold)
-                Spacer()
-                Text("Updated \(age)").font(.caption).foregroundStyle(.secondary)
-                    .help("Codex is live. Claude's numbers come from your last Claude Code message.")
-                Button { model.refreshLimits(now: true) } label: { Image(systemName: "arrow.clockwise") }
-                    .buttonStyle(.borderless)
-                    .help("Refresh")
-                    .accessibilityLabel("Refresh AI usage")
+            if let limits = model.claude {
+                LimitsCard(name: "Claude", logo: Logos.claude, color: Color(red: 1, green: 0.58, blue: 0.38), limits: limits)
+                    .help("Updated \(age), with your last Claude Code message")
             }
-            HStack(spacing: 10) {
-                if let limits = model.claude {
-                    LimitsCard(name: "Claude", symbol: "asterisk", color: Color(red: 1, green: 0.58, blue: 0.38), limits: limits)
-                }
-                if let limits = model.codex {
-                    LimitsCard(name: "Codex", symbol: "command", color: .primary, tinted: false, limits: limits)
-                }
+            if let limits = model.codex {
+                LimitsCard(name: "Codex", logo: Logos.codex, color: .primary, limits: limits)
             }
         }
     }
@@ -39,38 +27,36 @@ struct LimitsSection: View {
 
 private struct LimitsCard: View {
     let name: String
-    let symbol: String
+    let logo: NSImage
     let color: Color
-    /// Without a tint, the card gets the same dark background as the bottom bar.
-    var tinted = true
     let limits: Limits
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 7) {
-                Image(systemName: symbol).fontWeight(.bold).foregroundStyle(color).accessibilityHidden(true)
+        HStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Image(nsImage: logo).resizable().foregroundStyle(color).frame(width: 20, height: 20)
+                    .accessibilityHidden(true)
                 Text(name).fontWeight(.semibold)
             }
-            HStack(spacing: 0) {
-                ForEach(limits.windows) { LimitRing(window: $0, color: color).frame(maxWidth: .infinity) }
-            }
+            .frame(width: 84, alignment: .leading)
+            ForEach(limits.windows) { LimitRing(window: $0, color: color).frame(maxWidth: .infinity, alignment: .leading) }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .modifier(CardBackground(tint: tinted ? color : nil))
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .padding(.vertical, 8)
+        .modifier(CardBackground())
     }
 }
 
+/// The dark background shared by the AI cards and the bottom bar.
 struct CardBackground: ViewModifier {
-    var tint: Color?
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         content
-            .background(tint?.opacity(0.07) ?? .black.opacity(scheme == .dark ? 0.28 : 0.07), in: shape)
-            .overlay(shape.strokeBorder((tint ?? .primary).opacity(tint == nil ? 0.1 : 0.18)))
+            .background(.black.opacity(scheme == .dark ? 0.28 : 0.07), in: shape)
+            .overlay(shape.strokeBorder(Color.primary.opacity(0.1)))
     }
 }
 
@@ -82,20 +68,22 @@ private struct LimitRing: View {
     private var isSession: Bool { window.id.hasSuffix("h") }
 
     var body: some View {
-        VStack(spacing: 2) {
+        HStack(spacing: 8) {
             ZStack {
-                Circle().stroke(.quaternary, lineWidth: 5)
+                Circle().stroke(.quaternary, lineWidth: 4.5)
                 if used > 0 {
                     Circle().trim(from: 0, to: used / 100)
-                        .stroke(used >= 90 ? .red : color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .stroke(used >= 90 ? .red : color, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
-                Text(window.used.map { "\(Int($0.rounded()))%" } ?? "–").font(.callout.bold()).monospacedDigit()
+                Text(window.used.map { "\(Int($0.rounded()))%" } ?? "–")
+                    .font(.system(size: 11, weight: .bold)).monospacedDigit()
             }
-            .frame(width: 48, height: 48)
-            .padding(.bottom, 5)
-            Text("\(isSession ? "Session" : "Weekly") · \(window.id)").font(.caption)
-            Text(resets).font(.caption2).foregroundStyle(.secondary)
+            .frame(width: 38, height: 38)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(isSession ? "Session" : "Weekly") · \(window.id)").font(.caption)
+                Text(resets).font(.caption2).foregroundStyle(.secondary)
+            }
         }
         .lineLimit(1)
         .accessibilityElement(children: .combine)
