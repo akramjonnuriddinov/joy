@@ -5,106 +5,312 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joy: free disk space for Mac developers</title>
 <meta name="description" content="A small Mac menu bar app that shows your free disk space, cleans developer junk, and shows your Claude and Codex limits. Free.">
-<meta property="og:title" content="Joy for Mac">
-<meta property="og:description" content="See your free disk space, clean developer junk, and check your Claude and Codex limits from the menu bar.">
+<meta property="og:title" content="Joy: your Mac is full of developer junk">
+<meta property="og:description" content="A free menu bar app that finds it, cleans it, and shows your Claude and Codex limits.">
+<meta property="og:image" content="https://joyap.netlify.app/og.png">
+<meta property="og:url" content="https://joyap.netlify.app/">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <style>
-  :root { color-scheme: dark; --bg: #161617; --text: #f5f5f7; --soft: #a1a1a6; --line: #38383b; --green: #4dd973; }
-  * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: var(--text); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
-  main, footer { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  :root { color-scheme: dark; --text: #f4f4f5; --soft: #a1a1aa; --dim: #7c7c85; --line: #1f1f23; --green: #4dd973; --orange: #ff9561;
+    /* The space left of the text, the same in every section. */
+    --gutter: calc(max(0px, (100vw - 1400px) / 2) + clamp(20px, 4vw, 56px)); }
+  * { box-sizing: border-box; margin: 0; min-width: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: #000; color: var(--text); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
   a { color: inherit; text-underline-offset: 3px; }
-  a:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
-  h1 { font-size: clamp(40px, 6vw, 62px); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; }
-  h2 { font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; }
-  h3 { font-size: 17px; }
-  p { color: var(--soft); text-wrap: pretty; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+  p { text-wrap: pretty; }
+  h1, h2 { font-weight: 600; letter-spacing: -.05em; line-height: 1.02; text-wrap: balance; }
+  h1 { font-size: clamp(44px, 5.2vw, 72px); }
+  h2 { font-size: clamp(38px, 4.6vw, 62px); }
+  .wrap { padding: 0 var(--gutter); }
 
-  .hero { display: grid; grid-template-columns: 1fr 400px; gap: 72px; align-items: center; padding: 72px 0 96px; }
-  .hero .icon { width: 88px; height: 88px; margin: 0 0 20px -8px; display: block; }
-  .hero .lead { font-size: 20px; margin: 20px 0 32px; max-width: 30em; }
-  .download { display: inline-block; background: var(--green); color: #07210e; font-weight: 600; font-size: 18px; text-decoration: none; padding: 14px 26px; border-radius: 12px; }
-  .download:hover { background: #6be38b; }
-  .needs { font-size: 14px; margin-top: 14px; }
-  .panel { width: 100%; max-width: 400px; height: auto; display: block; border-radius: 14px; border: 1px solid #48484b; box-shadow: 0 30px 70px rgb(0 0 0 / .55); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+  .name { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+  .name img { width: 36px; height: 36px; }
+  nav { display: flex; align-items: center; gap: 24px; font-size: 15px; }
+  nav a { color: var(--soft); text-decoration: none; }
+  nav a:hover { color: var(--text); }
+  nav a.pill { background: var(--text); color: #000; font-weight: 500; border-radius: 99px; padding: 9px 20px; }
+  nav a.pill:hover { background: #fff; color: #000; }
 
-  section { border-top: 1px solid var(--line); padding: 64px 0; display: grid; grid-template-columns: 280px 1fr; gap: 32px 72px; }
-  dl, ol { margin: 0; padding: 0; }
-  dt { font-weight: 600; }
-  dd { margin: 4px 0 28px; color: var(--soft); }
-  dd:last-child { margin-bottom: 0; }
-  ol { padding-left: 1.3em; }
-  li { padding-left: 6px; margin-bottom: 14px; }
-  li::marker { color: var(--soft); }
-  .why { margin-top: 24px; font-size: 15px; }
-  footer { border-top: 1px solid var(--line); padding-top: 28px; padding-bottom: 56px; font-size: 14px; color: var(--soft); }
-  footer p + p { margin-top: 8px; }
+  /* The corner of a MacBook, with Joy open under its menu bar. */
+  .laptop { padding-right: calc(var(--gutter) - 20px); overflow: hidden; }
+  .lid { margin-left: -60px; border: 2px solid #3b3f4d; border-left: 0; border-bottom: 0; border-radius: 0 64px 0 0; background: #050505; padding: 38px 38px 0 0; box-shadow: inset -6px 6px 0 #1a1b20;
+    -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
+  .screen { border-radius: 0 28px 0 0; background: radial-gradient(90% 100% at 92% 0, #16331f, #0d1410 45%, #0a0a0b 75%); padding: 0 28px 110px calc(60px + var(--gutter)); }
+  .menubar { display: flex; justify-content: flex-end; align-items: center; gap: 20px; height: 52px; font-size: 14px; font-weight: 500; }
+  .menubar svg { display: block; height: 16px; width: auto; }
+  .item { display: flex; align-items: center; gap: 7px; background: rgb(255 255 255 / .18); border-radius: 99px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 48px; min-height: 566px; /* no jump when the list gets shorter */ }
+  .pitch { padding-top: 92px; }
+  .pitch .lead { font-size: 21px; line-height: 1.4; color: var(--soft); letter-spacing: -.015em; max-width: 25em; margin: 24px 0 36px; }
+  .command { display: inline-flex; align-items: center; gap: 14px; max-width: 100%; background: #0c0c0e; border: 1px solid #34343a; border-radius: 28px; padding: 6px 6px 6px 22px; }
+  .command code { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; }
+  .command code::before { content: "$ "; color: var(--dim); }
+  .copy { flex: none; min-width: 88px; min-height: 44px; border-radius: 99px; background: var(--text); color: #000; font-size: 15px; font-weight: 500; }
+  .copy:hover { background: #fff; }
+  .small { font-size: 14px; color: var(--dim); margin-top: 16px; }
+  .small a:hover { color: var(--text); }
 
-  @media (max-width: 860px) {
-    .hero { grid-template-columns: 1fr; gap: 48px; padding: 40px 0 64px; }
-    .panel { margin: 0 auto; }
-    section { grid-template-columns: 1fr; padding: 48px 0; }
+  /* Joy's panel. The buttons work, so people can try it. */
+  .panel { background: rgb(38 40 39 / .94); border: 1px solid #4b4f4c; border-radius: 16px; padding: 16px; font-size: 14px; line-height: 1.3; box-shadow: 0 30px 80px rgb(0 0 0 / .6); align-self: start; }
+  .panel hr { border: 0; border-top: 1px solid rgb(255 255 255 / .14); margin: 14px 0; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .free b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .tag { background: rgb(255 255 255 / .16); border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar { height: 7px; border-radius: 9px; background: rgb(255 255 255 / .16); margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 9px; background: #2f7bff; }
+  .muted { color: #aeb2b0; }
+  .limit { display: grid; grid-template-columns: 62px 1fr 1fr; align-items: center; gap: 8px; background: rgb(0 0 0 / .28); border-radius: 12px; padding: 8px 12px; margin-top: 8px; font-size: 12px; }
+  .limit strong { font-size: 14px; }
+  .limit span { display: flex; align-items: center; gap: 8px; }
+  .ring { flex: none; display: grid; place-items: center; border-radius: 50%; font-weight: 700; font-variant-numeric: tabular-nums;
+    background: radial-gradient(closest-side, var(--hole) 80%, transparent 82%), conic-gradient(var(--c) calc(var(--p) * 1%), rgb(255 255 255 / .16) 0); }
+  .limit .ring { width: 38px; height: 38px; font-size: 11px; --hole: #1d1f1e; }
+  .junk { list-style: none; padding: 0; margin-top: 12px; }
+  .junk li { border-top: 1px solid rgb(255 255 255 / .14); padding: 8px 0; }
+  .junk .size { margin-left: auto; color: #c9ccca; font-variant-numeric: tabular-nums; }
+  .junk small { display: block; font-size: 12px; color: #aeb2b0; }
+  .junk button { width: 68px; min-height: 26px; border-radius: 7px; background: rgb(255 255 255 / .22); font-size: 13px; font-weight: 500; }
+  .junk button.clean { background: #1f7a43; }
+  .junk button:hover { filter: brightness(1.2); }
+  .status { border-top: 1px solid rgb(255 255 255 / .14); padding-top: 10px; font-size: 12px; color: #aeb2b0; min-height: 28px; }
+
+  section { border-top: 1px solid var(--line); padding: clamp(72px, 9vw, 128px) 0; }
+  .top { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 64px; align-items: end; }
+  .top > p { font-size: 20px; line-height: 1.45; color: var(--soft); letter-spacing: -.01em; max-width: 30em; }
+  h3 { font-size: 17px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 32px; margin-top: 28px; }
+  .grid p { color: var(--dim); font-size: 15px; margin-top: 4px; }
+  .kind { display: flex; align-items: center; gap: 10px; margin-top: 72px; color: var(--soft); font-size: 15px; }
+  .kind::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+  .kind.choose::before { background: none; box-shadow: inset 0 0 0 2px var(--soft); }
+  .rings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 72px; }
+  .rings .ring { width: 100%; max-width: 210px; aspect-ratio: 1; font-size: clamp(28px, 3.4vw, 46px); letter-spacing: -.04em; --hole: #000; }
+  .rings p { margin-top: 18px; color: var(--dim); font-size: 15px; }
+  .rings p b { display: block; color: var(--text); font-size: 17px; font-weight: 600; }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 72px; }
+  .three p { font-size: 16px; color: var(--soft); }
+  ol { padding-left: 1.2em; color: var(--soft); }
+  li + li { margin-top: 10px; }
+  .junk li + li { margin-top: 0; }
+  ol strong { color: var(--text); font-weight: 600; }
+  .end { text-align: center; }
+  .end .command { margin-top: 36px; text-align: left; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; font-size: 14px; color: var(--dim); }
+
+  @media (max-width: 1040px) {
+    .laptop { padding: 0; }
+    .lid { margin: 0; border: 0; border-radius: 0; box-shadow: none; padding: 0; background: none; -webkit-mask: none; mask: none; }
+    .screen { border-radius: 0; padding: 0 var(--gutter) 72px; background: radial-gradient(90% 60% at 80% 100%, #16331f, #000 80%); }
+    .menubar { display: none; }
+    .hero { grid-template-columns: minmax(0, 1fr); }
+    .pitch { padding-top: 40px; }
+    .panel { width: 100%; max-width: 400px; justify-self: center; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+  @media (max-width: 680px) {
+    .top, .three { grid-template-columns: minmax(0, 1fr); }
+    .rings { grid-template-columns: 1fr 1fr; }
+    nav a:not(.pill) { display: none; }
+    .grid { gap: 28px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<main>
-  <div class="hero">
-    <div>
-      <img class="icon" src="icon.png" alt="">
-      <h1>Your Mac is full. Joy shows you why.</h1>
-      <p class="lead">Joy lives in your menu bar. It finds the space your developer tools quietly take, and helps you get it back.</p>
-      <a class="download" href="Joy.dmg" download data-goatcounter-click="download" data-goatcounter-title="Download for Mac">Download for Mac</a>
-      <p class="needs">Free. For macOS 14 or newer, Apple silicon and Intel.<br><a href="#first-open">How to open it the first time</a></p>
-    </div>
-    <img class="panel" src="panel.png" width="800" height="1226" alt="The Joy panel: free disk space, Claude and Codex limits, and a list of developer files to clean up with their sizes.">
+<header>
+  <div class="wrap">
+    <a class="name" href="/"><img src="icon.png" alt="">Joy</a>
+    <nav>
+      <a href="#cleans">What it cleans</a>
+      <a href="https://github.com/akramjonnuriddinov/joy">Source</a>
+      <a class="pill" href="#install">Install</a>
+    </nav>
   </div>
+</header>
+
+<main>
+  <div class="laptop"><div class="lid"><div class="screen">
+    <div class="menubar" aria-hidden="true">
+      <span class="item"><svg viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="8" width="18" height="7" rx="2"/><path d="M1.5 9 4.4 2.2A2 2 0 0 1 6.2 1h7.6a2 2 0 0 1 1.8 1.2L18.5 9M14.5 11.5h1.5"/></svg><span id="bar-free">46 GB</span></span>
+      <svg viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 5.5a13 13 0 0 1 18 0M5.5 9a8 8 0 0 1 11 0"/><circle cx="11" cy="13" r="1" fill="currentColor"/></svg>
+      <svg viewBox="0 0 28 14"><rect x=".75" y=".75" width="23.5" height="12.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><rect x="3" y="3" width="17" height="8" rx="1.8" fill="currentColor"/><path d="M26 5v4c1.3-.4 1.3-3.600 0-4z" fill="currentColor" opacity=".6"/></svg>
+      <span id="clock">Wed 30 Dec&nbsp; 9:41</span>
+    </div>
+
+    <div class="hero">
+      <div class="pitch">
+        <h1>Your Mac is full.<br>Joy shows you why.</h1>
+        <p class="lead">Joy lives in your menu bar. It finds the space your developer tools quietly take, and helps you get it back.</p>
+        <div class="command" id="install">
+          <code>curl -fsSL https://joyap.netlify.app/install.sh | bash</code>
+          <button class="copy" type="button" data-goatcounter-click="copy-command" data-goatcounter-title="Copy install command">Copy</button>
+        </div>
+        <p class="small">Paste it into Terminal. <a href="install.sh">Read the script</a> or <a class="dmg" href="Joy.dmg" download data-goatcounter-click="download" data-goatcounter-title="Download DMG">download the DMG</a>.</p>
+        <p class="small">Free, under 1 MB. macOS 14 or newer, Apple silicon and Intel.</p>
+      </div>
+
+      <div class="panel" role="group" aria-label="Joy, a demo you can click">
+        <div class="row free"><span><b id="free"></b> <span class="muted">free of 494 GB</span></span><span class="tag" id="used"></span></div>
+        <div class="bar"><i id="fill"></i></div>
+        <hr>
+        <div class="limit"><strong>Claude</strong><span><i class="ring" style="--p:16;--c:var(--orange);font-style:normal">16%</i><span>Session</span></span><span><i class="ring" style="--p:24;--c:var(--orange);font-style:normal">24%</i><span>Weekly</span></span></div>
+        <div class="limit"><strong>Codex</strong><span><i class="ring" style="--p:7;--c:#fff;font-style:normal">7%</i><span>Session</span></span><span><i class="ring" style="--p:38;--c:#fff;font-style:normal">38%</i><span>Weekly</span></span></div>
+        <hr>
+        <div class="row"><strong>Clean Up Storage</strong><span class="tag" id="found"></span></div>
+        <ul class="junk" id="junk"></ul>
+        <p class="status" id="status" aria-live="polite">Try it: press Clean. This is a demo with example numbers.</p>
+      </div>
+    </div>
+  </div></div></div>
+
+  <section id="cleans">
+    <div class="wrap">
+      <div class="top">
+        <h2>It knows where<br>the space goes.</h2>
+        <p>Every developer tool leaves something behind. Joy shows the size of each one, and only the ones your Mac has.</p>
+      </div>
+      <h3 class="kind">One click. Your tools make these again when they need them.</h3>
+      <div class="grid">
+        <div><h3>Docker build cache</h3><p>Containers, images and databases stay</p></div>
+        <div><h3>Package downloads</h3><p>npm, Yarn, pnpm, Go, Swift, Homebrew, pip and more</p></div>
+        <div><h3>Xcode build files</h3><p>Made again on the next build</p></div>
+        <div><h3>Gradle cache</h3><p>The next Android build is slower once</p></div>
+      </div>
+      <h3 class="kind choose">You choose. Joy lists each one with its size first.</h3>
+      <div class="grid">
+        <div><h3>node_modules</h3><p>By project, oldest first</p></div>
+        <div><h3>Android emulators</h3><p>The apps inside go too</p></div>
+        <div><h3>iOS simulators</h3><p>The apps inside go too</p></div>
+        <div><h3>Xcode archives</h3><p>Old builds of released apps</p></div>
+        <div><h3>Claude files</h3><p>Old versions, never your chats</p></div>
+        <div><h3>Codex files</h3><p>Images and tools, never your chats</p></div>
+        <div><h3>Cursor files</h3><p>Caches and logs, never your chats</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="top">
+        <h2>Your AI limits,<br>one glance away.</h2>
+        <p>See how much of your Claude and Codex session and week you’ve used, and when they start again.</p>
+      </div>
+      <div class="rings">
+        <div><div class="ring" style="--p:16;--c:var(--orange)">16%</div><p><b>Claude session</b>5 hours</p></div>
+        <div><div class="ring" style="--p:24;--c:var(--orange)">24%</div><p><b>Claude week</b>7 days</p></div>
+        <div><div class="ring" style="--p:7;--c:#fff">7%</div><p><b>Codex session</b>5 hours</p></div>
+        <div><div class="ring" style="--p:38;--c:#fff">38%</div><p><b>Codex week</b>7 days</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="top">
+        <h2>It leaves the<br>rest alone.</h2>
+        <p>An app that deletes files has to be honest about it. <a href="https://github.com/akramjonnuriddinov/joy">The code is on GitHub</a>, so you can check.</p>
+      </div>
+      <div class="grid three">
+        <div><h3>Your chats and settings</h3><p>Joy never deletes your Claude, Codex or Cursor chats and settings.</p></div>
+        <div><h3>Your status line</h3><p>To show Claude limits, Joy adds itself to Claude Code’s status line, only if you click Connect. Yours keeps working, and you can disconnect in Settings.</p></div>
+        <div><h3>Your privacy</h3><p>No account and no ads. Joy counts one install the first time it opens, with only the Joy and macOS versions. It never sends your name, files or limits. This site counts visits and clicks without cookies.</p></div>
+      </div>
+    </div>
+  </section>
 
   <section id="first-open">
-    <h2>Opening Joy the first time</h2>
-    <div>
-      <ol>
-        <li>Open <strong>Joy.dmg</strong> and drag Joy to Applications.</li>
-        <li>Open Joy. macOS will say it can’t check the app. Click <strong>Done</strong>.</li>
-        <li>Go to <strong>System Settings → Privacy &amp; Security</strong>, scroll down, and click <strong>Open Anyway</strong>.</li>
-        <li>Look for Joy in the menu bar, at the top right of your screen.</li>
-      </ol>
-      <p class="why">You do this only once. macOS asks because Joy isn’t registered with Apple yet. <a href="https://github.com/akramjonnuriddinov/joy">You can read the code on GitHub.</a></p>
+    <div class="wrap top" style="align-items:start">
+      <h2>Using the DMG?</h2>
+      <div>
+        <ol>
+          <li>Open <strong>Joy.dmg</strong> and drag Joy to Applications.</li>
+          <li>Open Joy. macOS will say <strong>“Joy” Not Opened</strong>. Click <strong>Done</strong>, not the blue “Move to Bin” (or “Move to Trash”) button.</li>
+          <li>Go to <strong>System Settings → Privacy &amp; Security</strong>, scroll down to Security, and click <strong>Open Anyway</strong>. Confirm with your Mac password or Touch ID.</li>
+        </ol>
+        <p class="small">You do this once, because Joy isn’t registered with Apple yet. The Terminal command doesn’t need these steps.</p>
+      </div>
     </div>
   </section>
 
-  <section>
-    <h2>What it does</h2>
-    <dl>
-      <dt>Cleans what your tools can make again</dt>
-      <dd>Xcode build files, Gradle, Docker build cache, and npm, Go, Swift and Homebrew downloads. One click each.</dd>
-      <dt>Lets you choose the rest</dt>
-      <dd>Old node_modules, iOS simulators, Android emulators, Xcode archives, and files left by Claude, Codex and Cursor. You see each item and its size first.</dd>
-      <dt>Shows your AI limits</dt>
-      <dd>How much of your Claude and Codex session and week you’ve used, and when they reset.</dd>
-      <dt>Tells you before the disk is full</dt>
-      <dd>You set the limit. Joy sends one notification when free space drops below it.</dd>
-    </dl>
-  </section>
-
-  <section>
-    <h2>What it leaves alone</h2>
-    <dl>
-      <dt>Your AI chats and settings</dt>
-      <dd>Joy never deletes your Claude, Codex or Cursor chats and settings.</dd>
-      <dt>Your status line</dt>
-      <dd>To show Claude limits, Joy adds itself to Claude Code’s status line, only if you click Connect. Yours keeps working, and you can disconnect in Settings.</dd>
-      <dt>Your privacy</dt>
-      <dd>Joy has no account and no ads. The first time it opens, it counts one install, with only the Joy and macOS versions. It never sends your name, your files or your limits. This site counts visits and downloads without cookies.</dd>
-    </dl>
+  <section class="end">
+    <div class="wrap">
+      <h2>How much will it<br>find on yours?</h2>
+      <div class="command">
+        <code>curl -fsSL https://joyap.netlify.app/install.sh | bash</code>
+        <button class="copy" type="button" data-goatcounter-click="copy-command" data-goatcounter-title="Copy install command">Copy</button>
+      </div>
+    </div>
   </section>
 </main>
-<footer>
-  <p>Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple or Cursor.</p>
-</footer>
+
+<footer><div class="wrap">Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple, Docker or Cursor.</div></footer>
+
 <script>
-  // After the download starts, show how to open the app, because macOS blocks it the first time.
-  document.querySelector('.download').addEventListener('click', () => setTimeout(() => { location.hash = 'first-open' }, 600))
+{
+  const $ = (id) => document.getElementById(id)
+  const total = 494
+  let free = 46.2, shown = free, frame
+  let junk = [
+    ['Docker build cache', 'Containers and databases stay', 24.8, true],
+    ['Android emulators', 'Apps inside them are deleted too', 18.4],
+    ['Package downloads', 'npm, Go, Swift, Homebrew...', 9.6, true],
+    ['node_modules', 'By project, oldest first', 6.3],
+    ['Xcode build files', 'Rebuilt on the next build', 4.1, true],
+  ]
+  const show = (value) => {
+    shown = value
+    $('free').textContent = value.toFixed(1) + ' GB'
+    $('bar-free').textContent = Math.round(value) + ' GB'
+    $('used').textContent = Math.round((1 - value / total) * 100) + '% used'
+    $('fill').style.width = (1 - value / total) * 100 + '%'
+  }
+  const list = () => {
+    $('found').textContent = junk.length + ' items · ' + junk.reduce((sum, j) => sum + j[2], 0).toFixed(1) + ' GB'
+    $('junk').innerHTML = junk.map(([name, note, size, safe], i) =>
+      `<li class="row"><span>${name}<small>${note}</small></span><span class="size">${size} GB</span>` +
+      `<button type="button" data-i="${i}" class="${safe ? 'clean' : ''}" aria-label="${safe ? 'Clean' : 'Choose'} ${name}">${safe ? 'Clean' : 'Choose'}</button></li>`).join('')
+  }
+  $('junk').addEventListener('click', (event) => {
+    const button = event.target.closest('button')
+    if (!button) return
+    const [name, , size, safe] = junk[button.dataset.i]
+    if (!safe) { $('status').textContent = `In Joy, you pick which ${name} to delete.`; return }
+    junk = junk.filter((j) => j[0] !== name)
+    const from = shown, start = performance.now()
+    const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 700
+    free += size
+    const step = (now) => {
+      const t = Math.min(Math.max((now - start) / time, 0), 1)
+      show(from + (free - from) * (1 - (1 - t) ** 3))
+      if (t < 1) frame = requestAnimationFrame(step)
+    }
+    cancelAnimationFrame(frame) // a quick second click continues from here
+    frame = requestAnimationFrame(step)
+    list()
+    $('status').textContent = junk.some((j) => j[3]) ? `${name}: ${size} GB is free again.` : 'That was easy. Now try it on your own Mac.'
+  })
+  show(free)
+  list()
+  $('clock').textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replaceAll(',', '')
+
+  for (const button of document.querySelectorAll('.copy')) button.addEventListener('click', async () => {
+    const command = button.previousElementSibling
+    try {
+      await navigator.clipboard.writeText(command.textContent)
+      button.textContent = 'Copied'
+      setTimeout(() => { button.textContent = 'Copy' }, 2000)
+    } catch {
+      getSelection().selectAllChildren(command) // the browser said no: select it, so Cmd+C works
+    }
+  })
+  // After the DMG download starts, show how to open it, because macOS blocks it the first time.
+  document.querySelector('.dmg').addEventListener('click', () => setTimeout(() => { location.hash = 'first-open' }, 600))
+}
 </script>
 <script data-goatcounter="https://joyapp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
