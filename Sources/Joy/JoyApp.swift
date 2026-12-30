@@ -111,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             if CommandLine.arguments.contains("limits") {
                 while model.codex == nil { try? await Task.sleep(for: .milliseconds(200)) }
                 item?.button?.performClick(nil)
+                await report("limits-only")
                 model.toggleChooser(.nodeModules)
                 while model.choices == nil, model.choosing != nil { try? await Task.sleep(for: .milliseconds(100)) }
                 await report("limits")

@@ -7,10 +7,9 @@ struct PanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let space = model.space { header(space) }
-            Divider()
             if model.claude != nil || model.codex != nil {
-                if let limits = model.claude { LimitsView(name: "Claude", limits: limits) }
-                if let limits = model.codex { LimitsView(name: "Codex", limits: limits) }
+                LimitsCard(claude: model.claude, codex: model.codex)
+            } else {
                 Divider()
             }
             ForEach(model.rows) { JunkRow(junk: $0, model: model) }
