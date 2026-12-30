@@ -313,21 +313,156 @@ final class JoyCoreTests: XCTestCase {
     }
 
     func testReadsClaudeLimitsAndNoticesResets() {
-        let json = #"{"rate_limits":{"five_hour":{"used_percentage":38.4,"resets_at":1000},"seven_day":{"used_percentage":61,"resets_at":9000}},"saved_at":900}"#
-        let limits = ClaudeLimits.parse(Data(json.utf8), now: Date(timeIntervalSince1970: 2000))
+        let json = #"{"five_hour":{"used_percentage":38.4,"resets_at":1000},"seven_day":{"used_percentage":61,"resets_at":9000}}"#
+        let now = Date(timeIntervalSince1970: 2000)
+        let limits = ClaudeLimits.parse(Data(json.utf8), savedAt: now, now: now)
         XCTAssertEqual(limits?.windows.map(\.id), ["5h", "7d"])
         XCTAssertEqual(limits?.windows.map(\.used), [nil, 61])
-        XCTAssertEqual(limits?.savedAt, Date(timeIntervalSince1970: 900))
-        XCTAssertNil(ClaudeLimits.parse(Data("broken".utf8), now: .now))
-        XCTAssertNil(ClaudeLimits.parse(Data(#"{"rate_limits":{},"saved_at":1}"#.utf8), now: .now))
+        XCTAssertNil(ClaudeLimits.parse(Data("broken".utf8), savedAt: now, now: now))
+        XCTAssertNil(ClaudeLimits.parse(Data("{}".utf8), savedAt: now, now: now))
     }
 
-    func testReadsCodexLimits() {
+    func testReadsCodexAnswers() {
         let json = #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":7,"windowDurationMins":300,"resetsAt":1000},"secondary":{"usedPercent":42,"windowDurationMins":10080,"resetsAt":9000}}}}"#
-        let limits = CodexLimits.parse(Data(json.utf8))
-        XCTAssertEqual(limits?.windows.map(\.id), ["5h", "7d"])
-        XCTAssertEqual(limits?.windows.map(\.used), [7, 42])
-        XCTAssertNil(CodexLimits.parse(Data(#"{"id":2,"error":{"message":"not logged in"}}"#.utf8)))
+        guard case .limits(let limits) = CodexLimits.parse(Data(json.utf8)) else { return XCTFail() }
+        XCTAssertEqual(limits.windows.map(\.id), ["5h", "7d"])
+        XCTAssertEqual(limits.windows.map(\.used), [7, 42])
+        let signedOut = #"{"error":{"code":-32600,"message":"codex account authentication required to read rate limits"},"id":2}"#
+        XCTAssertEqual(CodexLimits.parse(Data(signedOut.utf8)), .signedOut)
+        XCTAssertEqual(CodexLimits.parse(Data(#"{"id":2,"error":{"message":"offline"}}"#.utf8)), .unavailable)
+    }
+
+    // MARK: Connecting Claude
+
+    private func settings() throws -> String { try String(contentsOf: home.appending(path: ".claude/settings.json"), encoding: .utf8) }
+
+    private func setSettings(_ text: String) throws {
+        try fm.createDirectory(at: home.appending(path: ".claude"), withIntermediateDirectories: true)
+        try text.write(to: home.appending(path: ".claude/settings.json"), atomically: true, encoding: .utf8)
+    }
+
+    /// Runs the connected status line the way Claude Code does.
+    private func statusLine(_ input: String) throws -> String {
+        let object = try JSONSerialization.jsonObject(with: Data(settings().utf8)) as? [String: Any]
+        let command = try XCTUnwrap((object?["statusLine"] as? [String: Any])?["command"] as? String)
+        let process = Process(), stdin = Pipe(), stdout = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", command]
+        process.environment = ["HOME": home.path, "PATH": "/usr/bin:/bin"]
+        process.standardInput = stdin
+        process.standardOutput = stdout
+        try process.run()
+        stdin.fileHandleForWriting.write(Data(input.utf8))
+        try stdin.fileHandleForWriting.close()
+        let output = stdout.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return String(decoding: output, as: UTF8.self)
+    }
+
+    private let claudeInput = #"{"model":{"display_name":"Ünï \"x\""},"session_name":null,"rate_limits":{"five_hour":{"used_percentage":38.4,"resets_at":4000000000},"seven_day":{"used_percentage":61,"resets_at":4000000000}}}"#
+
+    func testConnectKeepsTheOldStatusLineAndCanBeUndone() throws {
+        let before = """
+        {
+          "model": "opus",
+          "env": {"command": "not this one"},
+          "statusLine": {
+            "type": "command",
+            "padding": 2,
+            "command": "printf 'a/b \\"q\\" '; wc -c | tr -d ' '"
+          },
+          "permissions": {"allow": ["Bash(ls:*)"]}
+        }
+
+        """
+        try setSettings(before)
+        try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: home.appending(path: ".claude/settings.json").path)
+        let claude = ClaudeConnection(home: home)
+        XCTAssertEqual(claude.state, .notConnected)
+        try claude.connect()
+        XCTAssertEqual(claude.state, .connected)
+        XCTAssertTrue(try settings().contains(#""env": {"command": "not this one"}"#))
+        XCTAssertEqual(try fm.attributesOfItem(atPath: home.appending(path: ".claude/settings.json").path)[.posixPermissions] as? Int, 0o600)
+
+        // The old command gets the full input, and Joy gets the limits.
+        XCTAssertEqual(try statusLine(claudeInput), "a/b \"q\" \(claudeInput.utf8.count)\n")
+        XCTAssertEqual(ClaudeLimits.read(home: home)?.windows.map { Int($0.used ?? -1) }, [38, 61])
+
+        // Input without limits keeps the last numbers and leaves no temporary files.
+        _ = try statusLine(#"{"model":{}}"#)
+        XCTAssertEqual(ClaudeLimits.read(home: home)?.windows.count, 2)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: home.appending(path: "Library/Application Support/Joy").path).count, 3)
+
+        try claude.connect() // a second time changes nothing
+        try claude.disconnect()
+        XCTAssertEqual(try settings(), before)
+        XCTAssertNil(ClaudeLimits.read(home: home))
+    }
+
+    /// Tries a copy of your own settings: JOY_CLAUDE=~/.claude swift test
+    func testConnectsACopyOfRealSettings() throws {
+        guard let folder = ProcessInfo.processInfo.environment["JOY_CLAUDE"] else { throw XCTSkip("not asked") }
+        let real = URL(fileURLWithPath: folder)
+        try setSettings(String(contentsOf: real.appending(path: "settings.json"), encoding: .utf8))
+        for name in try fm.contentsOfDirectory(atPath: real.path) where name.hasSuffix(".sh") {
+            try fm.copyItem(at: real.appending(path: name), to: home.appending(path: ".claude/" + name))
+        }
+        let before = try settings(), output = try statusLine(claudeInput)
+        try ClaudeConnection(home: home).connect()
+        XCTAssertNotEqual(try settings(), before)
+        XCTAssertEqual(try statusLine(claudeInput), output)
+        XCTAssertNotNil(ClaudeLimits.read(home: home))
+        try ClaudeConnection(home: home).disconnect()
+        XCTAssertEqual(try settings(), before)
+    }
+
+    func testConnectWithoutAStatusLine() throws {
+        for before in ["{}\n", "{\n  \"model\": \"opus\"\n}\n"] {
+            try setSettings(before)
+            let claude = ClaudeConnection(home: home)
+            try claude.connect()
+            XCTAssertEqual(claude.state, .connected)
+            XCTAssertEqual(try statusLine(claudeInput), "")
+            XCTAssertNotNil(ClaudeLimits.read(home: home))
+            try claude.disconnect()
+            XCTAssertEqual(try settings(), before)
+        }
+    }
+
+    func testConnectWithoutSettingsOrClaude() throws {
+        XCTAssertEqual(ClaudeConnection(home: home).state, .notInstalled)
+        try fm.createDirectory(at: home.appending(path: ".claude"), withIntermediateDirectories: true)
+        try ClaudeConnection(home: home).connect()
+        XCTAssertEqual(ClaudeConnection(home: home).state, .connected)
+    }
+
+    func testConnectLeavesUnusualSettingsAlone() throws {
+        for odd in ["// comment\n{}", "[1]", #"{"statusLine": "text"}"#, "{ broken"] {
+            try setSettings(odd)
+            XCTAssertThrowsError(try ClaudeConnection(home: home).connect(), odd)
+            XCTAssertEqual(try settings(), odd)
+        }
+    }
+
+    func testDisconnectLeavesANewerStatusLineAlone() throws {
+        try setSettings("{}")
+        try ClaudeConnection(home: home).connect()
+        let newer = #"{"statusLine": {"type": "command", "command": "echo mine"}}"#
+        try setSettings(newer)
+        try ClaudeConnection(home: home).disconnect()
+        XCTAssertEqual(try settings(), newer)
+    }
+
+    func testConnectChangesTheFileBehindALink() throws {
+        try write("dotfiles/keep")
+        let real = home.appending(path: "dotfiles/settings.json")
+        try "{}".write(to: real, atomically: true, encoding: .utf8)
+        try fm.createDirectory(at: home.appending(path: ".claude"), withIntermediateDirectories: true)
+        let link = home.appending(path: ".claude/settings.json")
+        try fm.createSymbolicLink(at: link, withDestinationURL: real)
+        try ClaudeConnection(home: home).connect()
+        XCTAssertNoThrow(try fm.destinationOfSymbolicLink(atPath: link.path))
+        XCTAssertTrue(try String(contentsOf: real, encoding: .utf8).contains("claude-statusline.sh"))
     }
 
     func testReadsDockerSizes() {

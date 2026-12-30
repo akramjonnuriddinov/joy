@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joy: free disk space for Mac developers</title>
+<meta name="description" content="A small Mac menu bar app that shows your free disk space, cleans developer junk, and shows your Claude and Codex limits. Free.">
+<meta property="og:title" content="Joy for Mac">
+<meta property="og:description" content="See your free disk space, clean developer junk, and check your Claude and Codex limits from the menu bar.">
+<link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: dark; --bg: #161617; --text: #f5f5f7; --soft: #a1a1a6; --line: #38383b; --green: #4dd973; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+  main, footer { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  a { color: inherit; text-underline-offset: 3px; }
+  a:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+  h1 { font-size: clamp(40px, 6vw, 62px); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; }
+  h2 { font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; }
+  h3 { font-size: 17px; }
+  p { color: var(--soft); text-wrap: pretty; }
+
+  .hero { display: grid; grid-template-columns: 1fr 400px; gap: 72px; align-items: center; padding: 72px 0 96px; }
+  .hero .icon { width: 88px; height: 88px; margin: 0 0 20px -8px; display: block; }
+  .hero .lead { font-size: 20px; margin: 20px 0 32px; max-width: 30em; }
+  .download { display: inline-block; background: var(--green); color: #07210e; font-weight: 600; font-size: 18px; text-decoration: none; padding: 14px 26px; border-radius: 12px; }
+  .download:hover { background: #6be38b; }
+  .needs { font-size: 14px; margin-top: 14px; }
+  .panel { width: 100%; max-width: 400px; height: auto; display: block; border-radius: 14px; border: 1px solid #48484b; box-shadow: 0 30px 70px rgb(0 0 0 / .55); }
+
+  section { border-top: 1px solid var(--line); padding: 64px 0; display: grid; grid-template-columns: 280px 1fr; gap: 32px 72px; }
+  dl, ol { margin: 0; padding: 0; }
+  dt { font-weight: 600; }
+  dd { margin: 4px 0 28px; color: var(--soft); }
+  dd:last-child { margin-bottom: 0; }
+  ol { padding-left: 1.3em; }
+  li { padding-left: 6px; margin-bottom: 14px; }
+  li::marker { color: var(--soft); }
+  .why { margin-top: 24px; font-size: 15px; }
+  footer { border-top: 1px solid var(--line); padding-top: 28px; padding-bottom: 56px; font-size: 14px; color: var(--soft); }
+  footer p + p { margin-top: 8px; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 48px; padding: 40px 0 64px; }
+    .panel { margin: 0 auto; }
+    section { grid-template-columns: 1fr; padding: 48px 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div>
+      <img class="icon" src="icon.png" alt="">
+      <h1>Your Mac is full. Joy shows you why.</h1>
+      <p class="lead">Joy lives in your menu bar. It finds the space your developer tools quietly take, and helps you get it back.</p>
+      <a class="download" href="Joy.dmg" download>Download for Mac</a>
+      <p class="needs">Free. For macOS 14 or newer, Apple silicon and Intel.<br><a href="#first-open">How to open it the first time</a></p>
+    </div>
+    <img class="panel" src="panel.png" width="800" height="1226" alt="The Joy panel: free disk space, Claude and Codex limits, and a list of developer files to clean up with their sizes.">
+  </div>
+
+  <section id="first-open">
+    <h2>Opening Joy the first time</h2>
+    <div>
+      <ol>
+        <li>Open <strong>Joy.dmg</strong> and drag Joy to Applications.</li>
+        <li>Open Joy. macOS will say it can’t check the app. Click <strong>Done</strong>.</li>
+        <li>Go to <strong>System Settings → Privacy &amp; Security</strong>, scroll down, and click <strong>Open Anyway</strong>.</li>
+        <li>Look for Joy in the menu bar, at the top right of your screen.</li>
+      </ol>
+      <p class="why">You do this only once. macOS asks because Joy isn’t registered with Apple yet. <a href="https://github.com/akramjonnuriddinov/joy">You can read the code on GitHub.</a></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>What it does</h2>
+    <dl>
+      <dt>Cleans what your tools can make again</dt>
+      <dd>Xcode build files, Gradle, Docker build cache, and npm, Go, Swift and Homebrew downloads. One click each.</dd>
+      <dt>Lets you choose the rest</dt>
+      <dd>Old node_modules, iOS simulators, Android emulators, Xcode archives, and files left by Claude, Codex and Cursor. You see each item and its size first.</dd>
+      <dt>Shows your AI limits</dt>
+      <dd>How much of your Claude and Codex session and week you’ve used, and when they reset.</dd>
+      <dt>Tells you before the disk is full</dt>
+      <dd>You set the limit. Joy sends one notification when free space drops below it.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>What it leaves alone</h2>
+    <dl>
+      <dt>Your AI chats and settings</dt>
+      <dd>Joy never deletes your Claude, Codex or Cursor chats and settings.</dd>
+      <dt>Your status line</dt>
+      <dd>To show Claude limits, Joy adds itself to Claude Code’s status line, only if you click Connect. Yours keeps working, and you can disconnect in Settings.</dd>
+      <dt>Your privacy</dt>
+      <dd>Joy has no account, no ads and no tracking.</dd>
+    </dl>
+  </section>
+</main>
+<footer>
+  <p>Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple or Cursor.</p>
+</footer>
+<script>
+  // After the download starts, show how to open the app, because macOS blocks it the first time.
+  document.querySelector('.download').addEventListener('click', () => setTimeout(() => { location.hash = 'first-open' }, 600))
+</script>
+</body>
+</html>

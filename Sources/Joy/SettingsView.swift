@@ -15,6 +15,10 @@ struct SettingsView: View {
                 Text("Allow Joy in System Settings → Notifications.").font(.caption).foregroundStyle(.secondary)
             }
             Toggle("Open Joy when I log in", isOn: Binding(get: { opensAtLogin }, set: setLogin))
+            if model.claudeState == .connected {
+                Button("Disconnect Claude", action: model.disconnectClaude)
+                    .help("Puts your earlier Claude Code status line back")
+            }
             if let problem { Text(problem).font(.caption).foregroundStyle(.secondary) }
         }
         .controlSize(.small)

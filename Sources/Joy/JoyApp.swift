@@ -19,6 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var item: NSStatusItem?
     private var changes: AnyCancellable?
     private var monitors: [Any] = []
+    /// Set by the probe to check how the panel looks on a small MacBook.
+    private var smallScreen = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory) // menu bar only, no Dock icon
@@ -50,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if popover.isShown { return popover.close() }
         guard let button = item?.button else { return }
         model.refreshLimits()
+        if let screen = button.window?.screen { model.maxHeight = (smallScreen ? 700 : screen.visibleFrame.height) - 16 }
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         // Clicks in other apps, the desktop or the menu bar.
@@ -109,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         Task {
             while model.scanning { try? await Task.sleep(for: .milliseconds(200)) }
             if CommandLine.arguments.contains("limits") {
+                if CommandLine.arguments.contains("small") { smallScreen = true }
                 while model.codex == nil { try? await Task.sleep(for: .milliseconds(200)) }
                 item?.button?.performClick(nil)
                 await report("limits-only")

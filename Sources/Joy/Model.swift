@@ -29,17 +29,49 @@ final class Model: ObservableObject {
     @Published var showsSettings = false
 
     @Published private(set) var claude: Limits?
-    @Published private(set) var codex: Limits?
+    @Published private(set) var claudeState = ClaudeConnection().state
+    /// nil until Codex has answered once.
+    @Published private(set) var codex: CodexLimits.Status?
+    @Published private(set) var signingIn = false
+    /// The tallest the panel may be on the current screen.
+    @Published var maxHeight: CGFloat = 800
     private var codexCheckedAt = Date.distantPast
 
     /// Called when the panel opens. Codex is asked at most once a minute, because it starts a program.
     func refreshLimits(now: Bool = false) {
-        claude = ClaudeLimits.read()
+        readClaude()
         guard now || Date.now.timeIntervalSince(codexCheckedAt) > 60 else { return }
         codexCheckedAt = .now
         Task { 
             // Keep the last numbers if Codex doesn't answer this time.
-            if let limits = await Task.detached(operation: { CodexLimits.read() }).value { codex = limits }
+            let answer = await Task.detached { CodexLimits.read() }.value
+            if answer == .unavailable, case .limits? = codex { return }
+            codex = answer
+        }
+    }
+
+    private func readClaude() {
+        claudeState = ClaudeConnection().state
+        claude = claudeState == .connected ? ClaudeLimits.read() : nil
+    }
+
+    func connectClaude() {
+        do { try ClaudeConnection().connect() } catch { message = error.localizedDescription }
+        readClaude()
+    }
+
+    func disconnectClaude() {
+        do { try ClaudeConnection().disconnect() } catch { message = error.localizedDescription }
+        readClaude()
+    }
+
+    func signInCodex() {
+        guard !signingIn else { return }
+        signingIn = true
+        Task {
+            await Task.detached { CodexLimits.signIn() }.value
+            signingIn = false
+            refreshLimits(now: true)
         }
     }
 
@@ -73,7 +105,10 @@ final class Model: ObservableObject {
     func start() {
         guard timer == nil else { return }
         timer = .scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.space = Disk.space() }
+            Task { @MainActor in
+                self?.space = Disk.space()
+                self?.readClaude()
+            }
         }
         if notifies { notificationsBlocked = true; askPermission() } // blocked until macOS answers
         scan()

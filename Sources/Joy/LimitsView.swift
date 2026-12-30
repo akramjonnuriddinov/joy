@@ -1,19 +1,48 @@
 import JoyCore
 import SwiftUI
 
-/// The AI limits: one card for each tool.
+/// The AI limits: one card for each tool this Mac has.
 struct LimitsSection: View {
     @ObservedObject var model: Model
 
+    /// False when there is nothing to show, so the panel doesn't leave a gap.
+    static func isNeeded(_ model: Model) -> Bool {
+        if model.claudeState != .notInstalled { return true }
+        switch model.codex {
+        case .limits, .signedOut: return true
+        default: return false
+        }
+    }
+
     var body: some View {
         VStack(spacing: 8) {
-            if let limits = model.claude {
-                LimitsCard(name: "Claude", logo: Logos.claude, color: Color(red: 1, green: 0.58, blue: 0.38), limits: limits)
-                    .help("Updated \(age), with your last Claude Code message")
-            }
-            if let limits = model.codex {
-                LimitsCard(name: "Codex", logo: Logos.codex, color: .primary, limits: limits)
-            }
+            claude
+            codex
+        }
+    }
+
+    @ViewBuilder private var claude: some View {
+        let color = Color(red: 1, green: 0.58, blue: 0.38)
+        if let limits = model.claude {
+            LimitsCard(name: "Claude", logo: Logos.claude, color: color, limits: limits)
+                .help("Updated \(age), with your last Claude Code message")
+        } else if model.claudeState == .connected {
+            ConnectCard(name: "Claude", logo: Logos.claude, color: color,
+                        text: "Connected. Send a message in Claude Code to see your limits.")
+        } else if model.claudeState == .notConnected {
+            ConnectCard(name: "Claude", logo: Logos.claude, color: color,
+                        text: "Adds Joy to Claude Code's status line. Yours stays the same.",
+                        button: "Connect", action: model.connectClaude)
+        }
+    }
+
+    @ViewBuilder private var codex: some View {
+        if case .limits(let limits)? = model.codex {
+            LimitsCard(name: "Codex", logo: Logos.codex, color: .primary, limits: limits)
+        } else if model.codex == .signedOut {
+            ConnectCard(name: "Codex", logo: Logos.codex, color: .primary,
+                        text: model.signingIn ? "Finish signing in in your browser." : "Opens Codex's own sign-in page.",
+                        button: model.signingIn ? "Waiting…" : "Connect", action: model.signInCodex)
         }
     }
 
@@ -25,20 +54,53 @@ struct LimitsSection: View {
     }
 }
 
+private struct ToolName: View {
+    let name: String
+    let logo: Image
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 8) {
+            logo.resizable().scaledToFit().foregroundStyle(color).frame(width: 20, height: 20).accessibilityHidden(true)
+            Text(name).fontWeight(.semibold)
+        }
+        .frame(width: 84, alignment: .leading)
+    }
+}
+
+private struct ConnectCard: View {
+    let name: String
+    let logo: Image
+    let color: Color
+    let text: String
+    var button: String?
+    var action: () -> Void = {}
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ToolName(name: name, logo: logo, color: color)
+            Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            if let button {
+                Button(action: action) { Text(button).frame(width: 52) }.controlSize(.small)
+            }
+        }
+        .frame(minHeight: 38)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .modifier(CardBackground())
+    }
+}
+
 private struct LimitsCard: View {
     let name: String
-    let logo: NSImage
+    let logo: Image
     let color: Color
     let limits: Limits
 
     var body: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Image(nsImage: logo).resizable().foregroundStyle(color).frame(width: 20, height: 20)
-                    .accessibilityHidden(true)
-                Text(name).fontWeight(.semibold)
-            }
-            .frame(width: 84, alignment: .leading)
+            ToolName(name: name, logo: logo, color: color)
             ForEach(limits.windows) { LimitRing(window: $0, color: color).frame(maxWidth: .infinity, alignment: .leading) }
         }
         .padding(.leading, 12)

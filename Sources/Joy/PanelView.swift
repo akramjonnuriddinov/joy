@@ -4,21 +4,40 @@ import SwiftUI
 struct PanelView: View {
     @ObservedObject var model: Model
 
+    @State private var contentHeight: CGFloat = 0
+
+    /// The bottom bar and the spacing around it, which never scroll.
+    private let footerHeight: CGFloat = 58
+
     var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                content
+                    .padding([.horizontal, .top], 14)
+                    .padding(.bottom, 2)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
+            }
+            // Only small screens need to scroll. Elsewhere the panel is as tall as its content.
+            .scrollIndicators(.never) // a visible bar would squeeze the content
+            .scrollDisabled(contentHeight <= model.maxHeight - footerHeight)
+            .frame(height: min(contentHeight, model.maxHeight - footerHeight))
+            footer.padding(.top, 10).padding([.horizontal, .bottom], 14)
+        }
+        .frame(width: 400)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let space = model.space { header(space) }
             Divider()
-            if model.claude != nil || model.codex != nil {
+            if LimitsSection.isNeeded(model) {
                 LimitsSection(model: model)
                 Divider()
             }
             storage
             if let message = model.message { note("info.circle", message).fontWeight(.medium) }
             if model.showsSettings { SettingsView(model: model) }
-            footer
         }
-        .padding(14)
-        .frame(width: 400)
     }
 
     private var storage: some View {

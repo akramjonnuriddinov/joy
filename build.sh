@@ -1,27 +1,44 @@
 #!/bin/bash
-# Builds build/Joy.app. Run it with: ./build.sh && open build/Joy.app
+# ./build.sh        builds build/Joy.app for this Mac
+# ./build.sh share  builds docs/Joy.dmg, the website's download: Apple and Intel Macs, no personal certificate, no company logos
 set -euo pipefail
 cd "$(dirname "$0")"
-swift build -c release
 app=build/Joy.app
+flags=(-c release)
+if [ "${1:-}" = share ]; then
+  app=build/share/Joy.app
+  flags+=(--arch arm64 --arch x86_64 -Xswiftc -DSHARE --scratch-path .build/share)
+fi
+swift build "${flags[@]}" --product Joy
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS"
-cp "$(swift build -c release --show-bin-path)/Joy" "$app/Contents/MacOS/Joy"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp "$(swift build "${flags[@]}" --show-bin-path)/Joy" "$app/Contents/MacOS/Joy"
+cp Tools/Joy.icns "$app/Contents/Resources/Joy.icns"
 cat > "$app/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>Joy</string>
 <key>CFBundleExecutable</key><string>Joy</string>
+<key>CFBundleIconFile</key><string>Joy</string>
 <key>CFBundleIdentifier</key><string>local.joy.app</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>0.2</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 P
-# macOS allows notifications only for properly signed apps. Without a certificate, Joy still runs but can't notify.
-identity=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
-codesign --force --sign "${identity:--}" "$app"
-echo "Ready: $app"
+if [ "${1:-}" = share ]; then
+  strip -Sx "$app/Contents/MacOS/Joy" # removes paths and names from this Mac
+  codesign --force --sign - "$app"
+  # The window people see after opening the download: Joy next to a link to Applications.
+  ln -sfn /Applications build/share/Applications
+  hdiutil create -quiet -ov -volname Joy -srcfolder build/share -fs HFS+ -format UDZO docs/Joy.dmg
+  echo "Ready to share: docs/Joy.dmg"
+else
+  # The same certificate each time, so macOS keeps Joy's permissions after a rebuild.
+  identity=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
+  codesign --force --sign "${identity:--}" "$app"
+  echo "Ready: $app"
+fi
