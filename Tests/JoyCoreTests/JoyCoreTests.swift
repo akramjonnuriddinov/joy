@@ -603,4 +603,64 @@ final class JoyCoreTests: XCTestCase {
         XCTAssertLessThan(data.count, 10_000)
         XCTAssertEqual(try JSONDecoder().decode(History.self, from: data), history)
     }
+
+    // MARK: Caught in the act
+
+    private func minute(_ n: Double) -> Date { day(5).addingTimeInterval(n * 60) }
+    /// One look at the free space, in GB, every minute.
+    private func watch(_ free: [Double]) -> Detective {
+        var detective = Detective()
+        for (i, gb) in free.enumerated() { detective.see(free: Int64(gb * 1e9), at: minute(Double(i))) }
+        return detective
+    }
+
+    func testDetectiveWaitsUntilTheEatingStops() {
+        XCTAssertFalse(watch([100, 97, 96, 96, 96]).isReady, "4 GB is everyday work")
+        XCTAssertFalse(watch([100, 97, 94, 91]).isReady, "still eating")
+        let done = watch([100, 97, 94, 91, 91, 91])
+        XCTAssertTrue(done.isReady)
+        XCTAssertEqual(done.missing?.bytes, 9_000_000_000)
+        XCTAssertEqual(done.missing?.since, minute(0))
+        XCTAssertFalse(watch([100, 91, 91, 99, 99, 99]).isReady, "the space came back")
+        XCTAssertTrue(watch((0...52).map { 100 - Double($0) * 0.5 }).isReady, "slow eating that never stops")
+        XCTAssertFalse(watch((0...300).map { 100 - Double($0) * 0.05 }).isReady, "3 GB an hour is too slow to be an event")
+    }
+
+    func testDetectiveReportsADropOnce() {
+        var detective = watch([100, 91, 91, 91])
+        XCTAssertTrue(detective.isReady)
+        detective.close()
+        for n in 4..<30 { detective.see(free: 91_000_000_000, at: minute(Double(n))) }
+        XCTAssertNil(detective.missing)
+    }
+
+    func testDetectiveIgnoresWhatHappenedBeforeSleep() {
+        var detective = watch([100])
+        detective.see(free: 80_000_000_000, at: minute(600))
+        XCTAssertNil(detective.missing, "ten hours is not an hour")
+    }
+
+    func testCaseNamesOnlyAProvenSuspect() {
+        let missing = (bytes: Int64(8_000_000_000), since: minute(40))
+        func solve(_ before: [Junk: JoyCore.Measurement], _ after: [Junk: JoyCore.Measurement]) -> Case {
+            Case.solve(missing: missing, before: before, measuredAt: minute(0), after: after, now: minute(60))
+        }
+        let docker = solve([.docker: gb(2), .claude: gb(1)], [.docker: gb(9), .claude: gb(2)])
+        XCTAssertEqual(docker, Case(suspect: .docker, bytes: 7_000_000_000, since: minute(0), found: minute(60)))
+        XCTAssertEqual(solve([.xcode: .missing], [.xcode: gb(8)]).suspect, .xcode, "a new tool")
+        let film = solve([.docker: gb(2)], [.docker: gb(5)])
+        XCTAssertEqual(film, Case(suspect: nil, bytes: 8_000_000_000, since: minute(40), found: minute(60)), "3 of 8 GB proves nothing")
+        XCTAssertNil(solve([.docker: .unavailable("closed")], [.docker: gb(30)]).suspect, "Docker was only opened")
+        XCTAssertNil(solve([:], [.docker: gb(30)]).suspect, "never measured before")
+    }
+
+    func testCaseRemembersEarlierCrimes() throws {
+        var history = History()
+        history.record([.claude: gb(1)], space: used(100), on: day(1))
+        history.record([.claude: gb(13)], space: used(112), on: day(5))
+        func claude(_ n: Int64) -> Case { Case(suspect: .claude, bytes: n * 1_000_000_000, since: minute(0), found: minute(9)).with(history.growth(on: day(5))) }
+        XCTAssertEqual(claude(6).earlier?.bytes, 12_000_000_000)
+        XCTAssertNil(claude(11).earlier, "nearly all of it is this case")
+        XCTAssertEqual(try JSONDecoder().decode(Case.self, from: JSONEncoder().encode(claude(6))), claude(6))
+    }
 }

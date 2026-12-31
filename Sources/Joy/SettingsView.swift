@@ -11,7 +11,9 @@ struct SettingsView: View {
                 ForEach(Model.limits, id: \.self) { Text("\($0) GB").tag($0) }
             }
             Toggle("Notify me when space is low", isOn: $model.notifies)
-            if model.notifies, model.notificationsBlocked {
+            Toggle("Tell me who ate my disk", isOn: $model.catches)
+                .help("When 5 GB or more disappears within an hour, Joy looks for the tool that did it. At most two messages a day.")
+            if model.notifies || model.catches, model.notificationsBlocked {
                 Text("Allow Joy in System Settings → Notifications.").font(.caption).foregroundStyle(.secondary)
             }
             Toggle("Open Joy when I log in", isOn: Binding(get: { opensAtLogin }, set: setLogin))

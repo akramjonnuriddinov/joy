@@ -4,43 +4,30 @@ import SwiftUI
 /// Answers "what filled my Mac?": how much each tool grew since last week. The three that grew most are always visible.
 struct GrowthSection: View {
     @ObservedObject var model: Model
+    let growth: History.Growth
     @State private var copied = false
-
-    private var growth: History.Growth? { model.growth }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("What filled my Mac?").font(.headline)
-                    Text(growth.map { "Since \(Self.day($0.since))" } ?? "Below is what takes space today. From tomorrow, Joy also shows what grew.")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text("Since \(Self.day(growth.since))").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if let growth {
-                    Text(growth.total.asChange).monospacedDigit().foregroundStyle(.secondary)
-                    Button { model.toggleGrowth() } label: {
-                        Text(model.showsGrowth ? "Close" : "All").frame(maxWidth: .infinity)
-                    }
-                    .controlSize(.small)
-                    .frame(width: 62)
+                Text(growth.total.asChange).monospacedDigit().foregroundStyle(.secondary)
+                Button { model.toggleGrowth() } label: {
+                    Text(model.showsGrowth ? "Close" : "All").frame(maxWidth: .infinity)
                 }
+                .controlSize(.small)
+                .frame(width: 62)
             }
-            if let growth {
-                if model.showsGrowth {
-                    list(growth)
-                } else if growth.grew.isEmpty {
-                    Text("Nothing grew much.").font(.caption).foregroundStyle(.secondary)
-                } else {
-                    rows(Array(growth.grew.prefix(3)))
-                }
-            }
+            if model.showsGrowth { list } else { rows(Array(growth.grew.prefix(3))) }
         }
     }
 
-    private func list(_ growth: History.Growth) -> some View {
+    private var list: some View {
         VStack(alignment: .leading, spacing: 9) {
-            if growth.changes.isEmpty { Text("Almost nothing changed.").foregroundStyle(.secondary) }
             rows(growth.changes)
             HStack(alignment: .firstTextBaseline) {
                 Text("Joy checks once a day. The sizes stay on this Mac.").font(.caption).foregroundStyle(.secondary)

@@ -13,6 +13,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     private let center: UNUserNotificationCenter? =
         Bundle.main.bundleIdentifier == nil ? nil : .current()
 
+    /// Called when someone clicks a notification. True means it was about a caught tool.
+    var onClick: (Bool) -> Void = { _ in }
+
     override init() {
         super.init()
         center?.delegate = self
@@ -42,6 +45,24 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         } catch {
             log.error("Low space warning: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    func tell(_ found: Case) async {
+        let content = UNMutableNotificationContent()
+        content.title = found.headline
+        content.body = found.crime + ". Click to see the poster."
+        content.sound = .default
+        do {
+            try await center?.add(UNNotificationRequest(identifier: "caught", content: content, trigger: nil))
+            log.notice("Caught message sent")
+        } catch {
+            log.error("Caught message: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let caught = response.notification.request.identifier == "caught"
+        await MainActor.run { onClick(caught) }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,

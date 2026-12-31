@@ -2,7 +2,7 @@
 # ./build.sh        builds build/Joy.app for this Mac
 # ./build.sh share  builds docs/Joy.dmg, the website's download: Apple and Intel Macs, no personal certificate, no company logos
 set -euo pipefail
-version=0.4 # change this for every release
+version=0.5 # change this for every release
 cd "$(dirname "$0")"
 app=build/Joy.app
 flags=(-c release)

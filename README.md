@@ -22,6 +22,12 @@ Joy saves the size of each developer tool once a day and shows which ones grew s
 
 On the first day Joy shows what takes space now. It can compare from the second day. The sizes stay on your Mac.
 
+## Caught in the act
+
+When 5 GB or more disappears within an hour, Joy measures your tools again and tells you which one did it. You get a police poster of the suspect, which you can copy as a picture.
+
+Joy names a tool only when it explains at least half of the missing space. Otherwise the suspect is unknown. You get at most two messages a day, and you can turn them off in Settings.
+
 ## What it cleans
 
 **One click.** Your tools make or download these again when they need them.

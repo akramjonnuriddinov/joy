@@ -1,7 +1,7 @@
 import Foundation
 
 /// The kinds of developer junk Joy knows about. Nothing outside this list is ever touched.
-public enum Junk: String, CaseIterable, Identifiable, Sendable {
+public enum Junk: String, Codable, CaseIterable, Identifiable, Sendable {
     case xcode, gradle, docker, packages
     case nodeModules, simulators, emulators, archives, claude, codex, cursor
 

@@ -31,11 +31,25 @@ final class Model: ObservableObject {
     private var systemDataMeasuredAt = Date.distantPast
 
     @Published private(set) var showsGrowth = false
-    /// nil until Joy has seen two different days.
+    /// nil until Joy has seen two different days, and when nothing grew.
     @Published private(set) var growth: History.Growth?
     private var history = History()
     private var triedDailyScanAt = Date.distantPast
     var panelIsOpen = false
+
+    /// The newest case, until it's cleaned, let go or three days old.
+    @Published private(set) var caught: Case? {
+        didSet { UserDefaults.standard.set(caught.flatMap { try? JSONEncoder().encode($0) }, forKey: "case") }
+    }
+    @Published private(set) var showsCase = false
+    @Published var catches: Bool {
+        didSet {
+            UserDefaults.standard.set(catches, forKey: "catches")
+            if catches { askPermission() }
+        }
+    }
+    private var detective = Detective()
+    private var measuredAt: Date?
 
     static let limits = [10, 20, 50, 100]
     /// Below this, the menu bar turns red and Joy warns once.
@@ -98,7 +112,7 @@ final class Model: ObservableObject {
         }
     }
 
-    private let notifier = Notifier()
+    let notifier = Notifier()
     private var alert = LowSpaceAlert()
     private var lowLimit: Int64 { Int64(lowLimitGB) * 1_000_000_000 }
     var isLow: Bool { (space?.free ?? .max) < lowLimit }
@@ -106,10 +120,12 @@ final class Model: ObservableObject {
     private var timer: Timer?
 
     init() {
-        UserDefaults.standard.register(defaults: ["lowLimitGB": 20, "notifies": true, "checksForUpdates": true])
+        UserDefaults.standard.register(defaults: ["lowLimitGB": 20, "notifies": true, "catches": true, "checksForUpdates": true])
         lowLimitGB = max(1, UserDefaults.standard.integer(forKey: "lowLimitGB"))
         notifies = UserDefaults.standard.bool(forKey: "notifies")
+        catches = UserDefaults.standard.bool(forKey: "catches")
         checksForUpdates = UserDefaults.standard.bool(forKey: "checksForUpdates")
+        caught = UserDefaults.standard.data(forKey: "case").flatMap { try? JSONDecoder().decode(Case.self, from: $0) }
         if let data = UserDefaults.standard.data(forKey: "history"),
            let saved = try? JSONDecoder().decode(History.self, from: data) { history = saved }
     }
@@ -120,13 +136,15 @@ final class Model: ObservableObject {
     private func remember() {
         guard let space else { return }
         history.record(results, space: space)
-        growth = history.growth()
+        growth = history.growth().flatMap { $0.grew.isEmpty ? nil : $0 }
+        if growth == nil { showsGrowth = false }
         if let data = try? JSONEncoder().encode(history) { UserDefaults.standard.set(data, forKey: "history") }
     }
 
     /// Joy often stays open for weeks, so it measures once each new day by itself, but never while the panel is being used.
     private func scanIfNewDay() {
-        guard !panelIsOpen, !history.hasRecord(on: .now), Date.now.timeIntervalSince(triedDailyScanAt) > 3600 else { return }
+        // A drop is looked at first, because it needs the older sizes to compare with.
+        guard !panelIsOpen, detective.missing == nil, !history.hasRecord(on: .now), Date.now.timeIntervalSince(triedDailyScanAt) > 3600 else { return }
         triedDailyScanAt = .now
         scan()
     }
@@ -137,6 +155,63 @@ final class Model: ObservableObject {
         message = nil
         showsSettings = false
         showsGrowth = open
+    }
+
+    // MARK: Caught in the act
+
+    private func watch() {
+        if let caught, caught.found.timeIntervalSinceNow < -3 * 86_400 { dropCase() }
+        guard let free = space?.free else { return }
+        detective.see(free: free)
+        if catches, !panelIsOpen, detective.isReady { scan() }
+    }
+
+    /// After every scan. Compares it with the scan before, which only means something when space really disappeared.
+    private func solve(before: [Junk: JoyCore.Measurement], measuredAt: Date?) {
+        guard let free = space?.free else { return }
+        detective.see(free: free)
+        guard let missing = detective.missing else { return }
+        detective.close()
+        guard catches, let measuredAt else { return }
+        let found = Case.solve(missing: missing, before: before, measuredAt: measuredAt, after: results).with(growth)
+        // An unknown suspect is shown quietly, and never in place of a real one. It's often just a big download.
+        guard found.suspect != nil else { if caught?.suspect == nil { caught = found }; return }
+        caught = found
+        let told = (UserDefaults.standard.array(forKey: "toldAt") as? [Date] ?? []).filter(Calendar.current.isDateInToday)
+        guard !panelIsOpen, told.count < 2 else { return }
+        UserDefaults.standard.set(told + [Date.now], forKey: "toldAt")
+        Task { if await notifier.isAllowed() { await notifier.tell(found) } }
+    }
+
+    func toggleCase() {
+        let open = !showsCase && caught != nil
+        closeChooser()
+        message = nil
+        showsSettings = false
+        showsCase = open
+    }
+
+    /// Goes to the normal way of cleaning, which still asks first.
+    func followCase() {
+        guard let caught, cleaning == nil, !scanning else { return }
+        closeChooser()
+        guard let suspect = caught.suspect else { return toggleSystemData() }
+        if suspect.isSafe { confirming = suspect } else { toggleChooser(suspect) }
+    }
+
+    #if !SHARE
+    /// open build/Joy.app --args --example shows a poster and a notification with made-up numbers.
+    func showExample() {
+        let found = Case(suspect: .docker, bytes: 8_400_000_000, since: .now.addingTimeInterval(-1200), found: .now,
+                         earlier: .init(bytes: 12_300_000_000, since: .now.addingTimeInterval(-7 * 86_400)))
+        caught = found
+        Task { if await notifier.isAllowed() { await notifier.tell(found) } }
+    }
+    #endif
+
+    func dropCase() {
+        caught = nil
+        showsCase = false
     }
 
     // MARK: Updates
@@ -190,13 +265,15 @@ final class Model: ObservableObject {
         timer = .scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.space = Disk.space()
+                self?.watch()
                 self?.readClaude()
                 self?.checkForUpdate(now: false)
                 self?.scanIfNewDay()
             }
         }
         checkForUpdate()
-        if notifies { notificationsBlocked = true; askPermission() } // blocked until macOS answers
+        watch()
+        if notifies || catches { notificationsBlocked = true; askPermission() } // blocked until macOS answers
         scan()
     }
 
@@ -207,6 +284,7 @@ final class Model: ObservableObject {
         scanning = true
         message = nil
         closeChooser()
+        let before = results, earlier = measuredAt, now = Date.now
         Task {
             await withTaskGroup(of: (Junk, JoyCore.Measurement).self) { group in
                 for junk in Junk.allCases {
@@ -216,6 +294,8 @@ final class Model: ObservableObject {
             }
             space = Disk.space()
             remember()
+            solve(before: before, measuredAt: earlier)
+            measuredAt = now
             scanning = false
         }
     }
@@ -298,6 +378,7 @@ final class Model: ObservableObject {
     private func closeChooser() {
         showsSystemData = false
         showsGrowth = false
+        showsCase = false
         choosing = nil
         choices = nil
         selected = []
@@ -349,6 +430,7 @@ final class Model: ObservableObject {
             results[junk] = await Task.detached { Scanner.measure(junk) }.value
             space = Disk.space()
             remember()
+            if error == nil, caught?.suspect == junk { dropCase() }
             let freed = (space?.free ?? 0) - before
             if let error {
                 message = error

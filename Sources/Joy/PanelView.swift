@@ -30,15 +30,18 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 12) {
             if let space = model.space { header(space) }
             if let update = model.update { updateLine(update) }
+            if let found = model.caught { CaseSection(model: model, found: found) }
             Divider()
-            GrowthSection(model: model)
-            Divider()
+            if !model.showsCase, let growth = model.growth {
+                GrowthSection(model: model, growth: growth)
+                Divider()
+            }
             if LimitsSection.isNeeded(model) {
                 LimitsSection(model: model)
                 Divider()
             }
             // One long list at a time, so the panel fits on the screen.
-            if !model.showsSystemData, !model.showsGrowth {
+            if !model.showsSystemData, !model.showsGrowth, !model.showsCase {
                 storage
                 Divider()
             }

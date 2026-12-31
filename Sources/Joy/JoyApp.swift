@@ -42,8 +42,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             MainActor.assumeIsolated { self?.updateButton() }
         }
         updateButton()
+        model.notifier.onClick = { [weak self] caught in
+            guard let self else { return }
+            if !popover.isShown { togglePanel() }
+            if caught, !model.showsCase { model.toggleCase() }
+        }
         model.start()
         Task { await Count.installOnce() }
+        #if !SHARE
+        if CommandLine.arguments.contains("--example") { model.showExample() }
+        #endif
         #if DEBUG
         if CommandLine.arguments.contains("--probe") { probe() }
         #endif
@@ -134,6 +142,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 fflush(stdout)
                 return NSApp.terminate(nil)
             }
+            // Waits for a real drop: run it with CFFIXED_USER_HOME set to a test folder, then write a big file there.
+            if CommandLine.arguments.contains("caught") {
+                print("watching"); fflush(stdout)
+                for _ in 0..<480 where model.caught == nil { try? await Task.sleep(for: .seconds(1)) }
+                item?.button?.performClick(nil)
+                await report("case-card")
+                model.toggleCase()
+                await report("case-open")
+                if let found = model.caught {
+                    print(found.headline, "|", found.crime, "|", found.quote, "|", found.record ?? "")
+                    if let i = CommandLine.arguments.firstIndex(of: "--probe"), let png = Poster.picture(found) {
+                        try? png.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1] + "/poster.png"))
+                    }
+                }
+                model.followCase()
+                await report("case-clean")
+                print("confirming", model.confirming?.rawValue ?? "none", "case still open", model.caught != nil)
+                fflush(stdout)
+                return NSApp.terminate(nil)
+            }
+            if CommandLine.arguments.contains("posters") {
+                for (n, junk) in ([nil] + Junk.allCases.map(Optional.some)).enumerated() {
+                    let found = Case(suspect: junk, bytes: 8_400_000_000, since: .now.addingTimeInterval(n < 6 ? -1200 : -90_000), found: .now,
+                                     earlier: n % 3 == 0 && n > 0 ? .init(bytes: 12_300_000_000, since: .now.addingTimeInterval(-604_800)) : nil)
+                    let i = CommandLine.arguments.firstIndex(of: "--probe") ?? 0
+                    try? Poster.picture(found)?.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1] + "/poster-\(junk?.rawValue ?? "none").png"))
+                }
+                return NSApp.terminate(nil)
+            }
             if CommandLine.arguments.contains("system") {
                 item?.button?.performClick(nil)
                 let start = Date()
@@ -186,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
         func check(_ step: String, open: Bool) async {
             try? await Task.sleep(for: .milliseconds(400))
-            let fresh = model.choosing == nil && !model.showsSettings && !model.showsSystemData && !model.showsGrowth && model.selected.isEmpty
+            let fresh = model.choosing == nil && !model.showsSettings && !model.showsSystemData && !model.showsGrowth && !model.showsCase && model.selected.isEmpty
             print(step, popover.isShown == open && (open || fresh && monitors.isEmpty) ? "ok" : "WRONG")
         }
         if !popover.isShown { button.performClick(nil) }
