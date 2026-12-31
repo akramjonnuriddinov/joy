@@ -112,6 +112,10 @@
   .promise { margin-top: 18px; font-weight: 500; }
   .promise::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-right: 10px; }
   .film { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin-top: 56px; border-radius: 20px; background: #0c0c0e; }
+  .posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 72px; }
+  .posters img { display: block; width: 100%; height: auto; border-radius: 12px; }
+  .posters img:nth-child(1) { rotate: -1.5deg; }
+  .posters img:nth-child(3) { rotate: 1.5deg; }
   .credit { margin-top: 14px; font-size: 14px; color: var(--dim); }
   footer { border-top: 1px solid var(--line); padding: 28px 0 48px; font-size: 14px; color: var(--dim); }
 
@@ -126,6 +130,8 @@
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 680px) {
+    .posters { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; margin-top: 48px; padding: 10px 6px; }
+    .posters img { scroll-snap-align: center; }
     .top, .three { grid-template-columns: minmax(0, 1fr); }
     .rings { grid-template-columns: 1fr 1fr; }
     nav a:not(.pill) { display: none; }
@@ -203,6 +209,21 @@
         <div><h3>A warning that helps</h3><p>When space gets low, the notification names the tool that grew most, if Joy knows it.</p></div>
         <div><h3>Only on your Mac</h3><p>The sizes are never sent anywhere. Click Copy if you want to share your list.</p></div>
       </div>
+    </div>
+  </section>
+
+  <section id="caught">
+    <div class="wrap">
+      <div class="top">
+        <h2>Caught in<br>the act.</h2>
+        <p>When 5 GB or more disappears within an hour, Joy finds the tool that did it and makes a poster you can share.</p>
+      </div>
+      <div class="posters">
+        <img src="wanted-docker.jpg" width="720" height="900" loading="lazy" alt="Wanted poster: Docker build cache, ate 8.4 GB. “I was only building.”">
+        <img src="wanted-nodeModules.jpg" width="720" height="900" loading="lazy" alt="Wanted poster: node_modules, ate 8.4 GB. “It’s not just me. There’s one in every project.”">
+        <img src="wanted-claude.jpg" width="720" height="900" loading="lazy" alt="Wanted poster: Claude files, ate 8.4 GB. “You’re absolutely right! It was me.”">
+      </div>
+      <p class="credit">Example numbers. Joy names a tool only when it explains at least half of the missing space. You get at most two messages a day, and you can turn them off.</p>
     </div>
   </section>
 
