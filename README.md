@@ -2,9 +2,9 @@
 
 **Your Mac is full. Joy shows you why.**
 
-Joy is a free menu bar app for Mac developers. It finds the space your developer tools quietly take, and helps you get it back. It also shows your Claude and Codex limits.
+Joy is a free menu bar app for Mac developers. It tells you which developer tool filled your Mac since last week, and helps you clean it. It also shows your Claude and Codex limits.
 
-![Joy showing free space, Claude and Codex limits, and a list of things to clean up](docs/readme.png)
+![Joy showing free space, what grew since last week, Claude and Codex limits, and a list of things to clean up](docs/readme.png)
 
 ## Install
 
@@ -15,6 +15,12 @@ curl -fsSL https://joyap.netlify.app/install.sh | bash
 You can [read the script](docs/install.sh) first. It never asks for a password. Joy needs macOS 14 or newer, and is built for Apple silicon and Intel.
 
 You can also [download the DMG](https://joyap.netlify.app/Joy.dmg). Joy isn't notarized by Apple yet, so macOS stops it the first time: go to **System Settings → Privacy & Security** and click **Open Anyway**. The Terminal command doesn't need this step.
+
+## What filled my Mac?
+
+Joy saves the size of each developer tool once a day and shows which ones grew since last week, such as `Docker build cache +12 GB`. When space gets low, the notification names the tool that grew most, if Joy knows it.
+
+On the first day Joy shows what takes space now. It can compare from the second day. The sizes stay on your Mac.
 
 ## What it cleans
 
@@ -38,10 +44,6 @@ You can also [download the DMG](https://joyap.netlify.app/Joy.dmg). Joy isn't no
 | Claude, Codex and Cursor files | Old versions, images, tools and caches. Never your chats or settings |
 
 Joy also shows what fills **System Data**, in plain words. It only shows those items and doesn't delete them.
-
-## What filled my Mac?
-
-Joy saves the sizes once a day and shows how much each tool grew since last week, such as `Claude files +9 GB`. The sizes stay on your Mac. It needs two days before it can compare.
 
 ## How does it know what is safe?
 

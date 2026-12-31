@@ -31,6 +31,8 @@ struct PanelView: View {
             if let space = model.space { header(space) }
             if let update = model.update { updateLine(update) }
             Divider()
+            GrowthSection(model: model)
+            Divider()
             if LimitsSection.isNeeded(model) {
                 LimitsSection(model: model)
                 Divider()
@@ -40,8 +42,6 @@ struct PanelView: View {
                 storage
                 Divider()
             }
-            GrowthSection(model: model)
-            Divider()
             SystemDataSection(model: model)
             if let message = model.message { note("info.circle", message).fontWeight(.medium) }
             if model.showsSettings { SettingsView(model: model) }

@@ -21,6 +21,11 @@ public struct History: Codable, Equatable, Sendable {
         public let total: Int64
         /// Biggest growth first, without tiny changes.
         public let changes: [Change]
+
+        /// The first things to look at when the disk fills up.
+        public var grew: [Change] { changes.filter { $0.bytes > 0 } }
+        /// The tool that grew most, for the low space warning. nil when the growth is outside the tools Joy knows.
+        public var culprit: Change? { grew.first.flatMap { $0.junk == nil ? nil : $0 } }
     }
 
     /// By day, such as "2026-12-31", so they sort by date.

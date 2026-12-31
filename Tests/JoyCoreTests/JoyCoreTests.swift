@@ -573,6 +573,16 @@ final class JoyCoreTests: XCTestCase {
         XCTAssertEqual(history.growth(on: day(25))?.changes.map(\.title), ["Everything else"])
     }
 
+    func testLowSpaceWarningNamesTheToolThatGrewMost() {
+        var history = History()
+        history.record([.claude: gb(1), .xcode: gb(20)], space: used(100), on: day(1))
+        history.record([.claude: gb(9), .xcode: gb(8)], space: used(96), on: day(2))
+        XCTAssertEqual(history.growth(on: day(2))?.grew.map(\.junk), [.claude], "what got smaller didn't fill the Mac")
+        XCTAssertEqual(history.growth(on: day(2))?.culprit?.junk, .claude)
+        history.record([.claude: gb(9), .xcode: gb(20)], space: used(150), on: day(3))
+        XCTAssertNil(history.growth(on: day(3))?.culprit, "mostly something Joy doesn't measure, so it names nothing")
+    }
+
     func testClosedDockerIsUnknownNotEmpty() {
         var history = History()
         history.record([.docker: .unavailable("closed"), .cursor: .missing], space: used(100), on: day(1))

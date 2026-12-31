@@ -31,10 +31,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    func warn(free: String) async {
+    func warn(free: String, culprit: String?) async {
         let content = UNMutableNotificationContent()
         content.title = "Only \(free) free"
-        content.body = "Click Joy in the menu bar to see what you can clean."
+        content.body = (culprit.map { $0 + ". " } ?? "") + "Click Joy in the menu bar to see what you can clean."
         content.sound = .default
         do {
             try await center?.add(UNNotificationRequest(identifier: "low-space", content: content, trigger: nil))
@@ -95,9 +95,15 @@ enum Count {
         if await send("install", "Joy installed") { UserDefaults.standard.set(true, forKey: "installCounted") }
     }
 
-    static func active() async {
-        guard App.isShared, App.site == Updates.site else { return }
-        _ = await send("active", "Joy used today")
+    @MainActor private static var triedActiveAt = Date.distantPast
+
+    /// Once each calendar day, also when Joy is restarted. Without internet it tries again an hour later.
+    @MainActor static func activeOnceToday() async {
+        let last = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "activeCountedAt"))
+        guard App.isShared, App.site == Updates.site, !Calendar.current.isDateInToday(last),
+              abs(triedActiveAt.timeIntervalSinceNow) > 3600 else { return }
+        triedActiveAt = .now
+        if await send("active", "Joy used today") { UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "activeCountedAt") }
     }
 
     private static func send(_ name: String, _ title: String) async -> Bool {

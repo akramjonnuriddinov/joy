@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joy: free disk space for Mac developers</title>
-<meta name="description" content="A small Mac menu bar app that shows your free disk space, cleans developer junk, and shows your Claude and Codex limits. Free.">
-<meta property="og:title" content="Joy: your Mac is full of developer junk">
-<meta property="og:description" content="A free menu bar app that finds it, cleans it, and shows your Claude and Codex limits.">
+<meta name="description" content="A free Mac menu bar app that tells you what filled your disk since last week, and helps you clean it. For developers.">
+<meta property="og:title" content="Joy: what filled my Mac?">
+<meta property="og:description" content="A free menu bar app that tells you what filled your Mac, and helps you clean it.">
 <meta property="og:image" content="https://joyap.netlify.app/og.png">
 <meta property="og:url" content="https://joyap.netlify.app/">
 <meta name="twitter:card" content="summary_large_image">
@@ -44,7 +44,7 @@
   .menubar { display: flex; justify-content: flex-end; align-items: center; gap: 20px; height: 52px; font-size: 14px; font-weight: 500; }
   .menubar svg { display: block; height: 16px; width: auto; }
   .item { display: flex; align-items: center; gap: 7px; background: rgb(255 255 255 / .18); border-radius: 99px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 48px; min-height: 566px; /* no jump when the list gets shorter */ }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 48px; min-height: 672px; /* no jump when the list gets shorter */ }
   .pitch { padding-top: 92px; }
   .pitch .lead { font-size: 21px; line-height: 1.4; color: var(--soft); letter-spacing: -.015em; max-width: 25em; margin: 24px 0 36px; }
   .command { display: inline-flex; align-items: center; gap: 14px; max-width: 100%; background: #0c0c0e; border: 1px solid #34343a; border-radius: 28px; padding: 6px 6px 6px 22px; }
@@ -77,6 +77,15 @@
   .junk button { width: 68px; min-height: 26px; border-radius: 7px; background: rgb(255 255 255 / .22); font-size: 13px; font-weight: 500; }
   .junk button.clean { background: #1f7a43; }
   .junk button:hover { filter: brightness(1.2); }
+  .panel small { display: block; font-size: 12px; color: #aeb2b0; }
+  .panel .row > .size { margin-left: auto; color: #c9ccca; font-variant-numeric: tabular-nums; }
+  .grew { list-style: none; padding: 0; margin-top: 8px; font-size: 13px; }
+  .grew li + li { margin-top: 7px; }
+  .grew span { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+  .grew i { display: block; height: 4px; border-radius: 9px; background: var(--orange); margin-top: 3px; }
+  .big { max-width: 900px; margin-top: 72px; font-size: clamp(19px, 2.2vw, 28px); letter-spacing: -.02em; }
+  .big li + li { margin-top: 24px; }
+  .big i { height: 10px; margin-top: 10px; }
   .status { border-top: 1px solid rgb(255 255 255 / .14); padding-top: 10px; font-size: 12px; color: #aeb2b0; min-height: 28px; }
 
   section { border-top: 1px solid var(--line); padding: clamp(72px, 9vw, 128px) 0; }
@@ -130,6 +139,7 @@
   <div class="wrap">
     <a class="name" href="/"><img src="icon.png" alt="">Joy</a>
     <nav>
+      <a href="#filled">What filled it</a>
       <a href="#cleans">What it cleans</a>
       <a href="https://github.com/akramjonnuriddinov/joy">Source</a>
       <a class="pill" href="#install">Install</a>
@@ -149,19 +159,22 @@
     <div class="hero">
       <div class="pitch">
         <h1>Your Mac is full.<br>Joy shows you why.</h1>
-        <p class="lead">Joy lives in your menu bar. It finds the space your developer tools quietly take, and helps you get it back.</p>
+        <p class="lead">Joy lives in your menu bar. It tells you which developer tool filled your Mac since last week, and helps you clean it.</p>
         <div class="command" id="install">
           <code>curl -fsSL https://joyap.netlify.app/install.sh | bash</code>
           <button class="copy" type="button" data-goatcounter-click="copy-command" data-goatcounter-title="Copy install command">Copy</button>
         </div>
         <p class="promise">Joy only looks first. Nothing is deleted until you click.</p>
         <p class="small">Paste it into Terminal. <a href="install.sh">Read the script</a>, <a href="https://github.com/akramjonnuriddinov/joy" data-goatcounter-click="source" data-goatcounter-title="Open the code">see all the code on GitHub</a>, or <a class="dmg" href="Joy.dmg" download data-goatcounter-click="download" data-goatcounter-title="Download DMG">download the DMG</a>.</p>
-        <p class="small">Free, under 1 MB. macOS 14 or newer, Apple silicon and Intel.</p>
+        <p class="small">Free, about 1 MB. macOS 14 or newer, Apple silicon and Intel.</p>
       </div>
 
       <div class="panel" role="group" aria-label="Joy, a demo you can click">
         <div class="row free"><span><b id="free"></b> <span class="muted">free of 494 GB</span></span><span class="tag" id="used"></span></div>
         <div class="bar"><i id="fill"></i></div>
+        <hr>
+        <div class="row"><span><strong>What filled my Mac?</strong><small>Since last week</small></span><span class="size" id="grown"></span></div>
+        <ul class="grew" id="grew"></ul>
         <hr>
         <div class="limit"><strong>Claude</strong><span><i class="ring" style="--p:16;--c:var(--orange);font-style:normal">16%</i><span>Session</span></span><span><i class="ring" style="--p:24;--c:var(--orange);font-style:normal">24%</i><span>Weekly</span></span></div>
         <div class="limit"><strong>Codex</strong><span><i class="ring" style="--p:7;--c:#fff;font-style:normal">7%</i><span>Session</span></span><span><i class="ring" style="--p:38;--c:#fff;font-style:normal">38%</i><span>Weekly</span></span></div>
@@ -172,6 +185,26 @@
       </div>
     </div>
   </div></div></div>
+
+  <section id="filled">
+    <div class="wrap">
+      <div class="top">
+        <h2>What filled<br>my Mac?</h2>
+        <p>macOS says “System Data”. Joy remembers the size of each developer tool once a day, so it can tell you which one grew.</p>
+      </div>
+      <ul class="grew big" aria-label="Example: growth since last week">
+        <li><span>Docker build cache <b>+12.4 GB</b></span><i style="width:100%"></i></li>
+        <li><span>node_modules <b>+3.2 GB</b></span><i style="width:26%"></i></li>
+        <li><span>Xcode build files <b>+2.9 GB</b></span><i style="width:23%"></i></li>
+      </ul>
+      <p class="credit">Example numbers, since last week.</p>
+      <div class="grid three">
+        <div><h3>From the first day</h3><p>Joy shows what takes space right away. From the second day it can also show what grew.</p></div>
+        <div><h3>A warning that helps</h3><p>When space gets low, the notification names the tool that grew most, if Joy knows it.</p></div>
+        <div><h3>Only on your Mac</h3><p>The sizes are never sent anywhere. Click Copy if you want to share your list.</p></div>
+      </div>
+    </div>
+  </section>
 
   <section id="cleans">
     <div class="wrap">
@@ -276,10 +309,15 @@
   let junk = [
     ['Docker build cache', 'Containers and databases stay', 24.8, true],
     ['Android emulators', 'Apps inside them are deleted too', 18.4],
-    ['Package downloads', 'npm, Go, Swift, Homebrew...', 9.6, true],
     ['node_modules', 'By project, oldest first', 6.3],
     ['Xcode build files', 'Rebuilt on the next build', 4.1, true],
   ]
+  const grew = { 'Docker build cache': 12.4, 'node_modules': 3.2, 'Xcode build files': 2.9 }
+  const growth = () => {
+    const total = Object.values(grew).reduce((sum, n) => sum + n, 0), up = Object.entries(grew).filter(([, n]) => n > 0)
+    $('grown').textContent = (total < 0 ? '−' : '+') + Math.abs(total).toFixed(1) + ' GB'
+    $('grew').innerHTML = up.map(([name, n]) => `<li><span>${name}<b>+${n} GB</b></span><i style="width:${n / up[0][1] * 100}%"></i></li>`).join('') || '<li>Nothing grew much.</li>'
+  }
   const show = (value) => {
     shown = value
     $('free').textContent = value.toFixed(1) + ' GB'
@@ -302,6 +340,8 @@
     const from = shown, start = performance.now()
     const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 700
     free += size
+    grew[name] -= size
+    growth()
     const step = (now) => {
       const t = Math.min(Math.max((now - start) / time, 0), 1)
       show(from + (free - from) * (1 - (1 - t) ** 3))
@@ -313,6 +353,7 @@
     $('status').textContent = junk.some((j) => j[3]) ? `${name}: ${size} GB is free again.` : 'That was easy. Now try it on your own Mac.'
   })
   show(free)
+  growth()
   list()
   $('clock').textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replaceAll(',', '')
 

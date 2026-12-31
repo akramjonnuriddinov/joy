@@ -143,12 +143,12 @@ final class Model: ObservableObject {
 
     /// Once a day. Joy never installs an update by itself, because people should know when an app that deletes files changes.
     private func checkForUpdate(now: Bool = true) {
+        if checksForUpdates { Task { await Count.activeOnceToday() } }
         let last = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "updateCheckedAt"))
         let due = abs(last.timeIntervalSinceNow) > 86_400
         guard App.isShared, checksForUpdates, !updating, now || due else { return }
         UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "updateCheckedAt")
         Task {
-            if due { await Count.active() }
             if let found = await Updates.newer(than: App.version, site: App.site) { update = found }
         }
     }
@@ -178,7 +178,10 @@ final class Model: ObservableObject {
     private func checkSpace() {
         guard timer != nil, notifies, !notificationsBlocked, let free = space?.free else { return }
         if alert.shouldWarn(free: free, limit: lowLimit) {
-            Task { await notifier.warn(free: free.asSize) }
+            let culprit = growth.flatMap { growth in
+                growth.culprit.map { "\($0.title) \($0.bytes.asChange) since \(GrowthSection.day(growth.since))" }
+            }
+            Task { await notifier.warn(free: free.asSize, culprit: culprit) }
         }
     }
 
