@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://joyap.netlify.app/sitemap.xml

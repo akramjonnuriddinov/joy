@@ -10,6 +10,7 @@
 <meta property="og:image" content="https://joyap.netlify.app/og.png">
 <meta property="og:url" content="https://joyap.netlify.app/">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://joyap.netlify.app/">
 <link rel="icon" href="icon.png">
 <style>
   :root { color-scheme: dark; --text: #f4f4f5; --soft: #a1a1aa; --dim: #7c7c85; --line: #1f1f23; --green: #4dd973; --orange: #ff9561;
@@ -118,6 +119,8 @@
   .posters img:nth-child(3) { rotate: 1.5deg; }
   .credit { margin-top: 14px; font-size: 14px; color: var(--dim); }
   footer { border-top: 1px solid var(--line); padding: 28px 0 48px; font-size: 14px; color: var(--dim); }
+
+  footer p + p { margin-top: 12px; }
 
   @media (max-width: 1040px) {
     .laptop { padding: 0; }
@@ -320,7 +323,7 @@
   </section>
 </main>
 
-<footer><div class="wrap">Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple, Docker or Cursor.</div></footer>
+<footer><div class="wrap"><p>Guides: <a href="/guides/system-data/">What is System Data?</a> · <a href="/guides/docker/">Docker takes too much space</a> · <a href="/guides/xcode/">Xcode takes too much space</a> · <a href="/guides/node-modules/">Delete old node_modules</a> · <a href="/guides/claude-code/">Claude Code takes space</a></p><p>Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple, Docker or Cursor.</p></div></footer>
 
 <script>
 {

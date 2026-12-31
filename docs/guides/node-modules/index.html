@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to find and delete all node_modules folders on a Mac</title>
+<meta name="description" content="One command to find every node_modules folder with its size, and how to delete old ones without breaking your tools.">
+<link rel="canonical" href="https://joyap.netlify.app/guides/node-modules/">
+<meta property="og:title" content="How to find and delete all node_modules folders on a Mac">
+<meta property="og:description" content="One command to find every node_modules folder with its size, and how to delete old ones without breaking your tools.">
+<meta property="og:image" content="https://joyap.netlify.app/og.png">
+<meta property="og:url" content="https://joyap.netlify.app/guides/node-modules/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.png">
+<link rel="stylesheet" href="../../guides/guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to find and delete all node_modules folders on a Mac", "description": "One command to find every node_modules folder with its size, and how to delete old ones without breaking your tools.", "datePublished": "2026-12-31", "author": {"@type": "Person", "name": "Akramjon Nuriddinov"}, "image": "https://joyap.netlify.app/og.png"}</script>
+</head>
+<body>
+<header><div class="wrap"><a class="name" href="/"><img src="../../icon.png" alt="">Joy</a><a href="/guides/">All guides</a></div></header>
+<main class="wrap">
+<article>
+<h1>How to find and delete all node_modules folders on a Mac</h1>
+<p class="lead">Every JavaScript project has its own <code>node_modules</code>, often 500 MB or more. The projects you finished last year still have theirs. You can delete them: one install brings them back.</p>
+<h2>Find them all, biggest last</h2>
+<p>This command only reads. It can take a minute:</p>
+<pre><code>find ~ \( -path ~/Library -o -path &quot;$HOME/.*&quot; \) -prune -o \
+  -name node_modules -type d -prune -exec du -sh {} + 2&gt;/dev/null | sort -h</code></pre>
+<p>It skips your Library and hidden folders on purpose. Apps and tools such as nvm and VS Code extensions keep their own <code>node_modules</code> there, and they stop working without them.</p>
+<h2>Delete one</h2>
+<p>Go to the project. First check that it has a lock file, <code>package-lock.json</code>, <code>pnpm-lock.yaml</code> or <code>yarn.lock</code>. It brings back the same versions later.</p>
+<pre><code>ls *lock*
+rm -rf node_modules</code></pre>
+<p>When you need the project again: <code>npm ci</code>, <code>pnpm install</code> or <code>yarn install</code>.</p>
+<h2>Before you delete</h2>
+<ul><li>Stop the project if it’s running.</li>
+<li>Did you change a file inside <code>node_modules</code> by hand? That change will be lost.</li>
+<li>Does the project use private packages? Check that you still have access.</li></ul>
+<p class="warn">Don’t run a command that deletes every <code>node_modules</code> on your Mac at once. It’s the easiest way to break your tools.</p>
+<h2>Why pnpm frees less than it shows</h2>
+<p><a href="https://pnpm.io/faq">pnpm shares files</a> between projects, so the same file is counted in each one. After you delete old projects, remove the packages nobody uses:</p>
+<pre><code>pnpm store prune</code></pre>
+<p>npm keeps downloaded packages too. This clears them, and npm downloads them again when needed:</p>
+<pre><code>npm cache clean --force</code></pre>
+</article>
+<aside class="joy"><h2>Or let Joy look for you</h2><p>Joy lists node_modules by project, with the oldest first, so you see what you forgot. You choose, and it goes to the Trash, so you can put it back. Projects that are running are locked.</p><p>Joy is free, and its code is public. I made it, so of course I recommend it. Everything above works without it.</p><a class="button" href="/#install" data-goatcounter-click="guide-to-joy" data-goatcounter-title="From a guide to Joy">See Joy</a></aside>
+<h2>More guides</h2>
+<ul class="more"><li><a href="../system-data/">What is System Data on Mac, and how do you make it smaller?</a></li><li><a href="../docker/">Docker is using too much disk space on Mac: how to get it back</a></li><li><a href="../xcode/">Xcode is taking up too much space: what is safe to delete?</a></li><li><a href="../claude-code/">Claude Code files on Mac: what takes space and what is safe to delete</a></li></ul>
+</main>
+<footer><div class="wrap">Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple, Docker or Cursor.</div></footer>
+<script data-goatcounter="https://joyapp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

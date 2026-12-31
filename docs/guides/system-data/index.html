@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is System Data on Mac, and how do you make it smaller?</title>
+<meta name="description" content="System Data is the place macOS puts every file that fits no other category. See what is really inside yours, and what is safe to remove.">
+<link rel="canonical" href="https://joyap.netlify.app/guides/system-data/">
+<meta property="og:title" content="What is System Data on Mac, and how do you make it smaller?">
+<meta property="og:description" content="System Data is the place macOS puts every file that fits no other category. See what is really inside yours, and what is safe to remove.">
+<meta property="og:image" content="https://joyap.netlify.app/og.png">
+<meta property="og:url" content="https://joyap.netlify.app/guides/system-data/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.png">
+<link rel="stylesheet" href="../../guides/guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "What is System Data on Mac, and how do you make it smaller?", "description": "System Data is the place macOS puts every file that fits no other category. See what is really inside yours, and what is safe to remove.", "datePublished": "2026-12-31", "author": {"@type": "Person", "name": "Akramjon Nuriddinov"}, "image": "https://joyap.netlify.app/og.png"}</script>
+</head>
+<body>
+<header><div class="wrap"><a class="name" href="/"><img src="../../icon.png" alt="">Joy</a><a href="/guides/">All guides</a></div></header>
+<main class="wrap">
+<article>
+<h1>What is System Data on Mac, and how do you make it smaller?</h1>
+<p class="lead">System Data is not one thing. It’s everything macOS can’t put in another category: caches, app data, developer tools, backups made by apps. That’s why it can be 20 GB on one Mac and 200 GB on another.</p>
+<h2>See what is inside yours</h2>
+<p>Most of it is usually in your own Library folder. This command only reads. It can take a minute:</p>
+<pre><code>du -hd 1 ~/Library 2&gt;/dev/null | sort -h | tail</code></pre>
+<p>The biggest folders are at the bottom. Look inside one the same way, for example:</p>
+<pre><code>du -hd 1 ~/Library/&quot;Application Support&quot; 2&gt;/dev/null | sort -h | tail</code></pre>
+<p>macOS may ask if Terminal can see data from other apps. If you say no, those folders are left out of the numbers.</p>
+<h2>What the big folders usually are</h2>
+<div class="scroll"><table><tr><th>Folder</th><th>What it is</th><th>What to do</th></tr>
+<tr><td><code>~/Library/Developer</code></td><td>Xcode builds, archives, simulators</td><td><a href="../xcode/">Xcode guide</a></td></tr>
+<tr><td><code>~/Library/Containers</code></td><td>Data of apps, including Docker’s disk</td><td><a href="../docker/">Docker guide</a>. Don’t delete folders here by hand</td></tr>
+<tr><td><code>~/Library/Caches</code></td><td>Files that apps can make again</td><td>Quit the app first, then delete its own folder</td></tr>
+<tr><td><code>~/Library/Application Support</code></td><td>Real data of your apps</td><td>Clean it from inside the app. Deleting by hand can lose your work</td></tr>
+<tr><td><code>~/Library/Android</code></td><td>Android SDK and system images</td><td>Android Studio → SDK Manager</td></tr></table></div>
+<h2>Do Time Machine snapshots matter?</h2>
+<p>Usually not. <a href="https://support.apple.com/en-us/102154">Apple says</a> your Mac keeps local snapshots for about 24 hours, counts their space as available, and deletes them when space is needed. You can see yours with:</p>
+<pre><code>tmutil listlocalsnapshots /</code></pre>
+<h2>What not to do</h2>
+<ul><li>Don’t delete things in <code>/System</code> or <code>/private/var</code>. macOS looks after them.</li>
+<li>Don’t delete a folder only because it’s big. First find out which app it belongs to.</li>
+<li>After you delete something, empty the Trash. Until then, no space is free. The number in System Settings can also take a while to change.</li></ul>
+</article>
+<aside class="joy"><h2>Or let Joy look for you</h2><p>Joy lists the biggest parts of System Data with a plain sentence about each one. It only shows them: Joy deletes nothing there. For developer tools, it can also tell you which one grew since last week.</p><p>Joy is free, and its code is public. I made it, so of course I recommend it. Everything above works without it.</p><a class="button" href="/#install" data-goatcounter-click="guide-to-joy" data-goatcounter-title="From a guide to Joy">See Joy</a></aside>
+<h2>More guides</h2>
+<ul class="more"><li><a href="../docker/">Docker is using too much disk space on Mac: how to get it back</a></li><li><a href="../xcode/">Xcode is taking up too much space: what is safe to delete?</a></li><li><a href="../node-modules/">How to find and delete all node_modules folders on a Mac</a></li><li><a href="../claude-code/">Claude Code files on Mac: what takes space and what is safe to delete</a></li></ul>
+</main>
+<footer><div class="wrap">Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple, Docker or Cursor.</div></footer>
+<script data-goatcounter="https://joyapp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

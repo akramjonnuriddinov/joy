@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://joyap.netlify.app/</loc></url>
+  <url><loc>https://joyap.netlify.app/guides/</loc></url>
+  <url><loc>https://joyap.netlify.app/guides/system-data/</loc></url>
+  <url><loc>https://joyap.netlify.app/guides/docker/</loc></url>
+  <url><loc>https://joyap.netlify.app/guides/xcode/</loc></url>
+  <url><loc>https://joyap.netlify.app/guides/node-modules/</loc></url>
+  <url><loc>https://joyap.netlify.app/guides/claude-code/</loc></url>
+</urlset>

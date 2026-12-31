@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xcode is taking up too much space: what is safe to delete?</title>
+<meta name="description" content="DerivedData, simulators, simulator systems and archives: what each one is, how big yours are, and what you lose if you delete it.">
+<link rel="canonical" href="https://joyap.netlify.app/guides/xcode/">
+<meta property="og:title" content="Xcode is taking up too much space: what is safe to delete?">
+<meta property="og:description" content="DerivedData, simulators, simulator systems and archives: what each one is, how big yours are, and what you lose if you delete it.">
+<meta property="og:image" content="https://joyap.netlify.app/og.png">
+<meta property="og:url" content="https://joyap.netlify.app/guides/xcode/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.png">
+<link rel="stylesheet" href="../../guides/guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Xcode is taking up too much space: what is safe to delete?", "description": "DerivedData, simulators, simulator systems and archives: what each one is, how big yours are, and what you lose if you delete it.", "datePublished": "2026-12-31", "author": {"@type": "Person", "name": "Akramjon Nuriddinov"}, "image": "https://joyap.netlify.app/og.png"}</script>
+</head>
+<body>
+<header><div class="wrap"><a class="name" href="/"><img src="../../icon.png" alt="">Joy</a><a href="/guides/">All guides</a></div></header>
+<main class="wrap">
+<article>
+<h1>Xcode is taking up too much space: what is safe to delete?</h1>
+<p class="lead">Xcode itself is only part of the story. Builds, simulators and old archives can take much more space than the app.</p>
+<h2>See how big yours are</h2>
+<pre><code>du -sh ~/Library/Developer/Xcode/* ~/Library/Developer/CoreSimulator/Devices 2&gt;/dev/null | sort -h</code></pre>
+<h2>What you can delete</h2>
+<div class="scroll"><table><tr><th>What</th><th>If you delete it</th></tr>
+<tr><td><strong>DerivedData</strong></td><td>Safe. Xcode makes it again. The next build is slow once</td></tr>
+<tr><td><strong>Simulator systems</strong></td><td>You download them again if you need that iOS version</td></tr>
+<tr><td><strong>Simulators</strong></td><td>The apps and test data inside them are gone</td></tr>
+<tr><td><strong>iOS DeviceSupport</strong></td><td>Xcode gets it again when you connect a device with that version</td></tr>
+<tr><td><strong>Archives</strong></td><td>Be careful, see below</td></tr></table></div>
+<h3>DerivedData</h3>
+<p>Quit Xcode first, then:</p>
+<pre><code>rm -rf ~/Library/Developer/Xcode/DerivedData</code></pre>
+<h3>Simulator systems: the part most people miss</h3>
+<p>Every iOS version you ever downloaded can still be on your disk. On my Mac, three of them take 23 GB. They aren’t in the folders above, so check them with:</p>
+<pre><code>xcrun simctl runtime list</code></pre>
+<p>Remove old ones in <strong>Xcode → Settings → Components</strong>. Keep the newest one, because Xcode needs it to build.</p>
+<h3>Simulators that no longer work</h3>
+<pre><code>xcrun simctl delete unavailable</code></pre>
+<p>This deletes only simulators that your current Xcode can’t use.</p>
+<h3>Archives: think first</h3>
+<p>An archive is a build you made for the App Store or for testers. It also has the dSYM files that turn a crash report into readable code. Keep the archives of versions that people still use. Delete old ones in <strong>Xcode → Window → Organizer</strong>.</p>
+</article>
+<aside class="joy"><h2>Or let Joy look for you</h2><p>Joy shows DerivedData, simulators and archives with their sizes. DerivedData is one click. For simulators and archives, you pick each one. Joy doesn’t remove simulator systems: use Xcode’s settings for those.</p><p>Joy is free, and its code is public. I made it, so of course I recommend it. Everything above works without it.</p><a class="button" href="/#install" data-goatcounter-click="guide-to-joy" data-goatcounter-title="From a guide to Joy">See Joy</a></aside>
+<h2>More guides</h2>
+<ul class="more"><li><a href="../system-data/">What is System Data on Mac, and how do you make it smaller?</a></li><li><a href="../docker/">Docker is using too much disk space on Mac: how to get it back</a></li><li><a href="../node-modules/">How to find and delete all node_modules folders on a Mac</a></li><li><a href="../claude-code/">Claude Code files on Mac: what takes space and what is safe to delete</a></li></ul>
+</main>
+<footer><div class="wrap">Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple, Docker or Cursor.</div></footer>
+<script data-goatcounter="https://joyapp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

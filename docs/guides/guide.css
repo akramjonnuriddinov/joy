@@ -1,0 +1,40 @@
+  :root { color-scheme: dark; --text: #f4f4f5; --soft: #b4b4bc; --dim: #85858e; --line: #1f1f23; --green: #4dd973; }
+  * { box-sizing: border-box; margin: 0; min-width: 0; }
+  body { background: #000; color: var(--soft); font: 18px/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+  a { color: var(--text); text-underline-offset: 3px; }
+  a:hover { color: var(--green); }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; font-size: 15px; }
+  header a { text-decoration: none; }
+  .name { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }
+  .name img { width: 36px; height: 36px; }
+  h1, h2, h3, strong, th { color: var(--text); }
+  h1 { font-size: clamp(34px, 6vw, 50px); line-height: 1.08; letter-spacing: -.035em; font-weight: 600; text-wrap: balance; margin: 48px 0 24px; }
+  h2 { font-size: 27px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; margin: 56px 0 14px; text-wrap: balance; }
+  h3 { font-size: 19px; font-weight: 600; margin: 32px 0 8px; }
+  p, ul, table, pre { margin-top: 14px; }
+  .lead { font-size: 21px; line-height: 1.5; }
+  ul { padding-left: 1.2em; }
+  li + li { margin-top: 8px; }
+  code { font: .86em/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--text); overflow-wrap: anywhere; }
+  pre { background: #0c0c0e; border: 1px solid #2a2a30; border-radius: 14px; padding: 16px 18px; overflow-x: auto; }
+  pre code { overflow-wrap: normal; font-size: 14.5px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { text-align: left; vertical-align: top; padding: 11px 16px 11px 0; border-top: 1px solid var(--line); }
+  th { font-weight: 600; border: 0; }
+  .warn { border-left: 3px solid #ff9561; padding-left: 16px; }
+  .joy { background: #0d1410; border: 1px solid #234a30; border-radius: 18px; padding: 24px; margin-top: 64px; }
+  .joy h2 { margin: 0; font-size: 23px; }
+  .button { display: inline-block; margin-top: 18px; background: var(--text); color: #000; font-weight: 500; font-size: 16px; text-decoration: none; border-radius: 99px; padding: 10px 22px; }
+  .button:hover { background: #fff; color: #000; }
+  .more { list-style: none; padding: 0; }
+  .more li { border-top: 1px solid var(--line); padding: 14px 0; margin: 0; }
+  footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 0 48px; font-size: 14px; color: var(--dim); }
+  @media (max-width: 680px) {
+    tr:has(th) { display: none; }
+    tr { display: block; border-top: 1px solid var(--line); padding: 12px 0; }
+    td { display: block; border: 0; padding: 0; }
+    td:first-child { color: var(--text); }
+  }

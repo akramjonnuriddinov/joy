@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker is using too much disk space on Mac: how to get it back</title>
+<meta name="description" content="Docker keeps everything in one big file on a Mac. How to see its real size, what is safe to clean, and which command can delete your database.">
+<link rel="canonical" href="https://joyap.netlify.app/guides/docker/">
+<meta property="og:title" content="Docker is using too much disk space on Mac: how to get it back">
+<meta property="og:description" content="Docker keeps everything in one big file on a Mac. How to see its real size, what is safe to clean, and which command can delete your database.">
+<meta property="og:image" content="https://joyap.netlify.app/og.png">
+<meta property="og:url" content="https://joyap.netlify.app/guides/docker/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.png">
+<link rel="stylesheet" href="../../guides/guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Docker is using too much disk space on Mac: how to get it back", "description": "Docker keeps everything in one big file on a Mac. How to see its real size, what is safe to clean, and which command can delete your database.", "datePublished": "2026-12-31", "author": {"@type": "Person", "name": "Akramjon Nuriddinov"}, "image": "https://joyap.netlify.app/og.png"}</script>
+</head>
+<body>
+<header><div class="wrap"><a class="name" href="/"><img src="../../icon.png" alt="">Joy</a><a href="/guides/">All guides</a></div></header>
+<main class="wrap">
+<article>
+<h1>Docker is using too much disk space on Mac: how to get it back</h1>
+<p class="lead">On a Mac, Docker Desktop keeps all images, containers, volumes and build cache in one file called <code>Docker.raw</code>. You don’t delete that file. You clean what is inside, and the file gets smaller.</p>
+<h2>See the real size</h2>
+<pre><code>ls -klsh ~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw</code></pre>
+<p>You’ll see two sizes. The <strong>first number</strong> is the space it really uses, in KB. The other one, such as 460G, is only the maximum. Many people panic because of the wrong number.</p>
+<h2>See what fills it</h2>
+<pre><code>docker system df</code></pre>
+<p>The RECLAIMABLE column shows what Docker thinks you don’t use.</p>
+<h2>Clean it, from safe to risky</h2>
+<h3>1. Build cache: safe</h3>
+<pre><code>docker builder prune --all</code></pre>
+<p>Your images, containers and databases stay. The next build is slower once.</p>
+<h3>2. Images you don’t use: mostly safe</h3>
+<pre><code>docker image prune --all</code></pre>
+<p>Removes images that no container uses. Docker downloads them again when needed. Images that you built yourself and never pushed must be built again.</p>
+<h3>3. Stopped containers: look first</h3>
+<pre><code>docker ps --all --filter status=exited</code></pre>
+<p>Data that a container saved only inside itself is lost when you delete it. If the list looks fine: <code>docker container prune</code>.</p>
+<h3>4. Volumes: careful, your databases live here</h3>
+<pre><code>docker volume ls</code></pre>
+<p>A volume often holds a Postgres or MySQL database. Delete one only by its name, when you know what it is: <code>docker volume rm NAME</code>.</p>
+<p class="warn">Be careful with commands from the internet that end in <code>--volumes</code>. <code>docker system prune</code> also removes all <em>stopped</em> containers, and after that their volumes can count as unused.</p>
+<h2>I cleaned it, but my Mac still says full</h2>
+<p><a href="https://docs.docker.com/desktop/troubleshoot-and-support/faqs/macfaqs/">Docker says</a> it can take a few minutes until the space is back. You can also ask for it:</p>
+<pre><code>docker run --privileged --pid=host docker/desktop-reclaim-space</code></pre>
+<p class="warn">Don’t lower the disk limit in Docker’s settings to save space. Docker then deletes the whole file, with <strong>all</strong> your containers and images.</p>
+</article>
+<aside class="joy"><h2>Or let Joy look for you</h2><p>Joy shows the size of Docker’s build cache and clears it in one click, with Docker’s own command. It never touches your images, containers or volumes.</p><p>Joy is free, and its code is public. I made it, so of course I recommend it. Everything above works without it.</p><a class="button" href="/#install" data-goatcounter-click="guide-to-joy" data-goatcounter-title="From a guide to Joy">See Joy</a></aside>
+<h2>More guides</h2>
+<ul class="more"><li><a href="../system-data/">What is System Data on Mac, and how do you make it smaller?</a></li><li><a href="../xcode/">Xcode is taking up too much space: what is safe to delete?</a></li><li><a href="../node-modules/">How to find and delete all node_modules folders on a Mac</a></li><li><a href="../claude-code/">Claude Code files on Mac: what takes space and what is safe to delete</a></li></ul>
+</main>
+<footer><div class="wrap">Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple, Docker or Cursor.</div></footer>
+<script data-goatcounter="https://joyapp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

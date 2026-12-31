@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code files on Mac: what takes space and what is safe to delete</title>
+<meta name="description" content="Old versions, chat history and the Claude desktop app’s virtual machine: where they are, how big they are, and what you lose if you delete them.">
+<link rel="canonical" href="https://joyap.netlify.app/guides/claude-code/">
+<meta property="og:title" content="Claude Code files on Mac: what takes space and what is safe to delete">
+<meta property="og:description" content="Old versions, chat history and the Claude desktop app’s virtual machine: where they are, how big they are, and what you lose if you delete them.">
+<meta property="og:image" content="https://joyap.netlify.app/og.png">
+<meta property="og:url" content="https://joyap.netlify.app/guides/claude-code/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.png">
+<link rel="stylesheet" href="../../guides/guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Claude Code files on Mac: what takes space and what is safe to delete", "description": "Old versions, chat history and the Claude desktop app’s virtual machine: where they are, how big they are, and what you lose if you delete them.", "datePublished": "2026-12-31", "author": {"@type": "Person", "name": "Akramjon Nuriddinov"}, "image": "https://joyap.netlify.app/og.png"}</script>
+</head>
+<body>
+<header><div class="wrap"><a class="name" href="/"><img src="../../icon.png" alt="">Joy</a><a href="/guides/">All guides</a></div></header>
+<main class="wrap">
+<article>
+<h1>Claude Code files on Mac: what takes space and what is safe to delete</h1>
+<p class="lead">Claude Code is small, but it leaves things in three places. One of them holds your chats, so don’t delete it without looking.</p>
+<h2>See how big yours are</h2>
+<pre><code>du -sh ~/.local/share/claude/versions ~/.claude \
+  ~/Library/&quot;Application Support&quot;/Claude 2&gt;/dev/null</code></pre>
+<h2>1. Old versions</h2>
+<p>After an update, older versions can stay in <code>~/.local/share/claude/versions</code>. On my Mac, each one is about 320 MB. See which one you use, and keep it:</p>
+<pre><code>ls -l ~/.local/bin/claude</code></pre>
+<h2>2. The desktop app’s virtual machine</h2>
+<p>If you use the Claude desktop app, look in <code>~/Library/Application Support/Claude/vm_bundles</code>. On my Mac it’s 12 GB. If you delete it, quit the app first. The app has to download it again when you use a feature that needs it.</p>
+<h2>3. Your chats and settings</h2>
+<p><code>~/.claude</code> holds your sessions, memory and settings. Claude Code already deletes sessions older than 30 days by itself. To keep them for a shorter time, add this to <code>~/.claude/settings.json</code>:</p>
+<pre><code>&quot;cleanupPeriodDays&quot;: 14</code></pre>
+<p>To remove everything about one project, first look at what would go:</p>
+<pre><code>claude purge --dry-run ~/path/to/project</code></pre>
+<p>Then run it without <code>--dry-run</code>. It asks before it deletes, and it can’t be undone.</p>
+<p>You can also delete some folders in <code>~/.claude</code> by hand. This is what you lose with each one:</p>
+<div class="scroll"><table><tr><th>In <code>~/.claude</code></th><th>What you lose</th></tr>
+<tr><td><code>projects/</code></td><td>Old sessions, and Claude’s memory for every project</td></tr>
+<tr><td><code>file-history/</code></td><td>Going back to a checkpoint in old sessions</td></tr>
+<tr><td><code>history.jsonl</code></td><td>Your earlier prompts with the up arrow</td></tr>
+<tr><td><code>debug/</code>, <code>shell-snapshots/</code></td><td>Nothing you would notice</td></tr></table></div>
+<p class="warn">Never delete <code>~/.claude.json</code>, <code>~/.claude/settings.json</code> or <code>~/.claude/plugins/</code>. They hold your account, settings and plugins.</p>
+<p>The full list is in <a href="https://code.claude.com/docs/en/claude-directory">Claude Code’s documentation</a>.</p>
+</article>
+<aside class="joy"><h2>Or let Joy look for you</h2><p>Joy shows old Claude Code versions and the desktop app’s virtual machine, and it locks the version you use. It never deletes your chats or settings. It can also show your Claude limits in the menu bar.</p><p>Joy is free, and its code is public. I made it, so of course I recommend it. Everything above works without it.</p><a class="button" href="/#install" data-goatcounter-click="guide-to-joy" data-goatcounter-title="From a guide to Joy">See Joy</a></aside>
+<h2>More guides</h2>
+<ul class="more"><li><a href="../system-data/">What is System Data on Mac, and how do you make it smaller?</a></li><li><a href="../docker/">Docker is using too much disk space on Mac: how to get it back</a></li><li><a href="../xcode/">Xcode is taking up too much space: what is safe to delete?</a></li><li><a href="../node-modules/">How to find and delete all node_modules folders on a Mac</a></li></ul>
+</main>
+<footer><div class="wrap">Joy is an independent app. It is not made or endorsed by Anthropic, OpenAI, Apple, Docker or Cursor.</div></footer>
+<script data-goatcounter="https://joyapp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
