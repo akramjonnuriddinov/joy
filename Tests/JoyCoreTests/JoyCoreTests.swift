@@ -535,4 +535,62 @@ final class JoyCoreTests: XCTestCase {
         XCTAssertNil(Updates.verified(json("0.4", "abc"), key: Updates.publicKey), "someone else's key")
         XCTAssertNil(Updates.verified(Data("<html>".utf8), key: key))
     }
+
+    // MARK: History
+
+    private func day(_ n: Int) -> Date { Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: n, hour: 12))! }
+    private func used(_ gb: Int64) -> Disk.Space { Disk.Space(free: (500 - gb) * 1_000_000_000, total: 500_000_000_000) }
+    private func gb(_ n: Int64) -> JoyCore.Measurement { .size(n * 1_000_000_000) }
+
+    func testGrowthNeedsTwoDays() {
+        var history = History()
+        history.record([.claude: gb(1)], space: used(100), on: day(1))
+        history.record([.claude: gb(9)], space: used(108), on: day(1))
+        XCTAssertNil(history.growth(on: day(1)), "the same day twice")
+        XCTAssertNil(history.growth(on: day(2)), "not measured yet today")
+        XCTAssertTrue(history.hasRecord(on: day(1)))
+        XCTAssertFalse(history.hasRecord(on: day(2)))
+    }
+
+    func testGrowthSinceLastWeekAddsUp() throws {
+        var history = History()
+        history.record([.claude: gb(90)], space: used(90), on: day(1)) // too old to matter
+        history.record([.claude: gb(1), .xcode: gb(20), .gradle: gb(3)], space: used(100), on: day(3))
+        history.record([.claude: gb(50)], space: used(150), on: day(6))
+        history.record([.claude: gb(10), .xcode: gb(8), .gradle: .size(3_010_000_000)], space: used(105), on: day(10))
+        let growth = try XCTUnwrap(history.growth(on: day(10)))
+        XCTAssertEqual(growth.since, Calendar.current.startOfDay(for: day(3)))
+        XCTAssertEqual(growth.total, 5_000_000_000)
+        XCTAssertEqual(growth.changes.map(\.junk), [.claude, nil, .xcode], "tiny changes are left out")
+        XCTAssertEqual(growth.changes.map(\.bytes), [9_000_000_000, 7_990_000_000, -12_000_000_000])
+    }
+
+    func testGrowthAfterALongBreakSaysTheRealDate() {
+        var history = History()
+        history.record([:], space: used(100), on: day(2))
+        history.record([:], space: used(120), on: day(25))
+        XCTAssertEqual(history.growth(on: day(25))?.since, Calendar.current.startOfDay(for: day(2)))
+        XCTAssertEqual(history.growth(on: day(25))?.changes.map(\.title), ["Everything else"])
+    }
+
+    func testClosedDockerIsUnknownNotEmpty() {
+        var history = History()
+        history.record([.docker: .unavailable("closed"), .cursor: .missing], space: used(100), on: day(1))
+        history.record([.docker: gb(20), .cursor: gb(2)], space: used(102), on: day(2))
+        XCTAssertEqual(history.growth(on: day(2))?.changes.map(\.junk), [.cursor], "Docker's 20 GB didn't appear overnight")
+        history.record([.docker: gb(23), .cursor: gb(2)], space: used(105), on: day(3))
+        XCTAssertEqual(history.growth(on: day(3))?.changes.map(\.junk), [.docker, .cursor])
+    }
+
+    func testHistoryIsSavedAndStaysSmall() throws {
+        var history = History()
+        for n in 0..<100 {
+            let date = Calendar.current.date(byAdding: .day, value: n, to: day(1))!
+            history.record([.claude: gb(Int64(n))], space: used(100), on: date)
+        }
+        XCTAssertEqual(history.days.count, History.kept)
+        let data = try JSONEncoder().encode(history)
+        XCTAssertLessThan(data.count, 10_000)
+        XCTAssertEqual(try JSONDecoder().decode(History.self, from: data), history)
+    }
 }

@@ -39,6 +39,10 @@ You can also [download the DMG](https://joyap.netlify.app/Joy.dmg). Joy isn't no
 
 Joy also shows what fills **System Data**, in plain words. It only shows those items and doesn't delete them.
 
+## What filled my Mac?
+
+Joy saves the sizes once a day and shows how much each tool grew since last week, such as `Claude files +9 GB`. The sizes stay on your Mac. It needs two days before it can compare.
+
 ## How does it know what is safe?
 
 It doesn't guess. Developer tools keep their caches in known places, and Joy only cleans [a fixed list of them](Sources/JoyCore/Junk.swift).

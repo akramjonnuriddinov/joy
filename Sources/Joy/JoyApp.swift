@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     @objc private func togglePanel() {
         if popover.isShown { return popover.close() }
         guard let button = item?.button else { return }
+        model.panelIsOpen = true
         model.refreshLimits()
         if let screen = button.window?.screen { model.maxHeight = (smallScreen ? 700 : screen.visibleFrame.height) - 16 }
         NSApp.activate(ignoringOtherApps: true)
@@ -84,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func popoverDidClose(_ notification: Notification) {
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
+        model.panelIsOpen = false
         model.reset()
     }
 
@@ -120,6 +122,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 model.toggleChooser(.nodeModules)
                 while model.choices == nil, model.choosing != nil { try? await Task.sleep(for: .milliseconds(100)) }
                 await report("limits")
+                fflush(stdout)
+                return NSApp.terminate(nil)
+            }
+            if CommandLine.arguments.contains("growth") {
+                item?.button?.performClick(nil)
+                await report("growth-closed")
+                model.toggleGrowth()
+                await report("growth")
+                if let growth = model.growth { print(GrowthSection.text(growth)) }
                 fflush(stdout)
                 return NSApp.terminate(nil)
             }
@@ -175,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
         func check(_ step: String, open: Bool) async {
             try? await Task.sleep(for: .milliseconds(400))
-            let fresh = model.choosing == nil && !model.showsSettings && !model.showsSystemData && model.selected.isEmpty
+            let fresh = model.choosing == nil && !model.showsSettings && !model.showsSystemData && !model.showsGrowth && model.selected.isEmpty
             print(step, popover.isShown == open && (open || fresh && monitors.isEmpty) ? "ok" : "WRONG")
         }
         if !popover.isShown { button.performClick(nil) }

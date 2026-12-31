@@ -30,6 +30,13 @@ final class Model: ObservableObject {
     @Published private(set) var measuringSystemData = false
     private var systemDataMeasuredAt = Date.distantPast
 
+    @Published private(set) var showsGrowth = false
+    /// nil until Joy has seen two different days.
+    @Published private(set) var growth: History.Growth?
+    private var history = History()
+    private var triedDailyScanAt = Date.distantPast
+    var panelIsOpen = false
+
     static let limits = [10, 20, 50, 100]
     /// Below this, the menu bar turns red and Joy warns once.
     @Published var lowLimitGB: Int {
@@ -103,6 +110,33 @@ final class Model: ObservableObject {
         lowLimitGB = max(1, UserDefaults.standard.integer(forKey: "lowLimitGB"))
         notifies = UserDefaults.standard.bool(forKey: "notifies")
         checksForUpdates = UserDefaults.standard.bool(forKey: "checksForUpdates")
+        if let data = UserDefaults.standard.data(forKey: "history"),
+           let saved = try? JSONDecoder().decode(History.self, from: data) { history = saved }
+    }
+
+    // MARK: What filled my Mac
+
+    /// After every scan and every cleaning, so today's numbers are always the newest.
+    private func remember() {
+        guard let space else { return }
+        history.record(results, space: space)
+        growth = history.growth()
+        if let data = try? JSONEncoder().encode(history) { UserDefaults.standard.set(data, forKey: "history") }
+    }
+
+    /// Joy often stays open for weeks, so it measures once each new day by itself, but never while the panel is being used.
+    private func scanIfNewDay() {
+        guard !panelIsOpen, !history.hasRecord(on: .now), Date.now.timeIntervalSince(triedDailyScanAt) > 3600 else { return }
+        triedDailyScanAt = .now
+        scan()
+    }
+
+    func toggleGrowth() {
+        let open = !showsGrowth
+        closeChooser()
+        message = nil
+        showsSettings = false
+        showsGrowth = open
     }
 
     // MARK: Updates
@@ -155,6 +189,7 @@ final class Model: ObservableObject {
                 self?.space = Disk.space()
                 self?.readClaude()
                 self?.checkForUpdate(now: false)
+                self?.scanIfNewDay()
             }
         }
         checkForUpdate()
@@ -177,6 +212,7 @@ final class Model: ObservableObject {
                 for await (junk, result) in group { results[junk] = result }
             }
             space = Disk.space()
+            remember()
             scanning = false
         }
     }
@@ -258,6 +294,7 @@ final class Model: ObservableObject {
 
     private func closeChooser() {
         showsSystemData = false
+        showsGrowth = false
         choosing = nil
         choices = nil
         selected = []
@@ -308,6 +345,7 @@ final class Model: ObservableObject {
             try? await Task.sleep(for: .seconds(2)) // macOS frees the space a moment later
             results[junk] = await Task.detached { Scanner.measure(junk) }.value
             space = Disk.space()
+            remember()
             let freed = (space?.free ?? 0) - before
             if let error {
                 message = error

@@ -36,10 +36,12 @@ struct PanelView: View {
                 Divider()
             }
             // One long list at a time, so the panel fits on the screen.
-            if !model.showsSystemData {
+            if !model.showsSystemData, !model.showsGrowth {
                 storage
                 Divider()
             }
+            GrowthSection(model: model)
+            Divider()
             SystemDataSection(model: model)
             if let message = model.message { note("info.circle", message).fontWeight(.medium) }
             if model.showsSettings { SettingsView(model: model) }
