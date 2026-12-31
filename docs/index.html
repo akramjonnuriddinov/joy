@@ -100,6 +100,10 @@
   ol strong { color: var(--text); font-weight: 600; }
   .end { text-align: center; }
   .end .command { margin-top: 36px; text-align: left; }
+  .promise { margin-top: 18px; font-weight: 500; }
+  .promise::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-right: 10px; }
+  .film { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin-top: 56px; border-radius: 20px; background: #0c0c0e; }
+  .credit { margin-top: 14px; font-size: 14px; color: var(--dim); }
   footer { border-top: 1px solid var(--line); padding: 28px 0 48px; font-size: 14px; color: var(--dim); }
 
   @media (max-width: 1040px) {
@@ -150,7 +154,8 @@
           <code>curl -fsSL https://joyap.netlify.app/install.sh | bash</code>
           <button class="copy" type="button" data-goatcounter-click="copy-command" data-goatcounter-title="Copy install command">Copy</button>
         </div>
-        <p class="small">Paste it into Terminal. <a href="install.sh">Read the script</a> or <a class="dmg" href="Joy.dmg" download data-goatcounter-click="download" data-goatcounter-title="Download DMG">download the DMG</a>.</p>
+        <p class="promise">Joy only looks first. Nothing is deleted until you click.</p>
+        <p class="small">Paste it into Terminal. <a href="install.sh">Read the script</a>, <a href="https://github.com/akramjonnuriddinov/joy" data-goatcounter-click="source" data-goatcounter-title="Open the code">see all the code on GitHub</a>, or <a class="dmg" href="Joy.dmg" download data-goatcounter-click="download" data-goatcounter-title="Download DMG">download the DMG</a>.</p>
         <p class="small">Free, under 1 MB. macOS 14 or newer, Apple silicon and Intel.</p>
       </div>
 
@@ -191,6 +196,19 @@
         <div><h3>Codex files</h3><p>Images and tools, never your chats</p></div>
         <div><h3>Cursor files</h3><p>Caches and logs, never your chats</p></div>
       </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="top">
+        <h2>Who ate<br>my disk?</h2>
+        <p>Four suspects, one detective, 33 seconds. Turn the sound on.</p>
+      </div>
+      <video class="film" controls playsinline preload="none" poster="lineup.jpg" width="1280" height="720" aria-label="Who ate my disk? A short cartoon about Joy, with subtitles">
+        <source src="lineup.mp4" type="video/mp4">
+      </video>
+      <p class="credit">Voices: <a href="https://elevenlabs.io">elevenlabs.io</a></p>
     </div>
   </section>
 
