@@ -2,7 +2,7 @@
 # ./build.sh        builds build/Joy.app for this Mac
 # ./build.sh share  builds docs/Joy.dmg, the website's download: Apple and Intel Macs, no personal certificate, no company logos
 set -euo pipefail
-version=0.5 # change this for every release
+version=0.6 # change this for every release
 cd "$(dirname "$0")"
 app=build/Joy.app
 flags=(-c release)
@@ -15,10 +15,12 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build "${flags[@]}" --show-bin-path)/Joy" "$app/Contents/MacOS/Joy"
 cp Tools/Joy.icns "$app/Contents/Resources/Joy.icns"
+cp -R Languages/*.lproj "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleName</key><string>Joy</string>
 <key>CFBundleExecutable</key><string>Joy</string>
 <key>CFBundleIconFile</key><string>Joy</string>

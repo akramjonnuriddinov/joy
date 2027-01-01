@@ -49,8 +49,8 @@ struct ChooserView: View {
             .toggleStyle(.checkbox)
             .disabled(choice.locked != nil)
             Spacer()
-            if let preview = choice.preview {
-                Button { NSWorkspace.shared.activateFileViewerSelecting([preview]) } label: { Image(systemName: "folder") }
+            if let place = choice.preview ?? choice.paths.first {
+                Button { NSWorkspace.shared.activateFileViewerSelecting([place]) } label: { Image(systemName: "folder") }
                     .buttonStyle(.borderless)
                     .help("Show in Finder")
                     .accessibilityLabel("Show in Finder")
@@ -58,16 +58,18 @@ struct ChooserView: View {
             Text(choice.size.asSize).font(.caption).monospacedDigit().foregroundStyle(.secondary)
         }
         .frame(height: 36)
+        .help(choice.paths.map(\.path.shortPath).joined(separator: "\n"))
     }
 
     @ViewBuilder private var footer: some View {
         if model.confirming == junk {
-            Text(junk != .simulators ? "Move \(chosenSize.asSize) to the Trash?"
+            Text(junk.after).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(junk.usesTrash ? "Move \(chosenSize.asSize) to the Trash?"
                                 : "Delete \(chosenSize.asSize)? This can't be undone.").font(.caption)
             HStack {
                 Spacer()
                 Button("Cancel") { model.confirming = nil }
-                Button(junk != .simulators ? "Move to Trash" : "Delete", role: .destructive) { model.deleteSelected() }
+                Button(junk.usesTrash ? "Move to Trash" : "Delete", role: .destructive) { model.deleteSelected() }
             }
         } else {
             HStack {

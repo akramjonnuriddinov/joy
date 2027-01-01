@@ -45,8 +45,8 @@ struct CaseSection: View {
     }
 
     private var action: String {
-        guard let suspect = found.suspect else { return "System Data" }
-        return suspect.isSafe ? "Clean…" : "Choose…"
+        guard let suspect = found.suspect else { return String(localized: "System Data") }
+        return suspect.isSafe ? String(localized: "Clean…") : String(localized: "Choose…")
     }
 }
 
@@ -61,7 +61,7 @@ struct Poster: View {
     var body: some View {
         VStack(spacing: 0) {
             Text("WANTED").font(.system(size: 46, weight: .black, design: .serif)).kerning(5)
-            Text(found.suspect?.title ?? "Suspect unknown").font(.system(size: 21, weight: .bold))
+            Text(found.suspect?.title ?? String(localized: "Suspect unknown")).font(.system(size: 21, weight: .bold))
             ZStack {
                 lines
                 Image(nsImage: found.drawing).resizable().scaledToFit().padding(.horizontal, 62).padding(.top, 14)
@@ -134,23 +134,26 @@ struct Poster: View {
 }
 
 extension Case {
-    var headline: String { suspect.map { "Caught: \($0.title)" } ?? "Something ate your disk" }
-    var crime: String { "Ate \(bytes.asSize) since \(Self.time(since))" }
+    var headline: String { suspect.map { String(localized: "Caught: \($0.title)") } ?? String(localized: "Something ate your disk") }
+    var crime: String { String(localized: "Ate \(bytes.asSize) since \(Self.time(since))") }
 
     /// This case is part of the total.
-    var record: String? { earlier.map { "In total \($0.bytes.asSize) since \(GrowthSection.day($0.since))" } }
+    var record: String? { earlier.map { String(localized: "In total \($0.bytes.asSize) since \(GrowthSection.day($0.since))") } }
 
     /// What the suspect says about it.
     var quote: String {
         switch suspect {
-        case .claude: "“You’re absolutely right! It was me.”"
-        case .nodeModules: "“It’s not just me. There’s one in every project.”"
-        case .docker: "“I was only building.”"
-        case .xcode: "“Delete me. I’ll be back.”"
-        case .archives: "“You might need me. Someday.”"
-        case .emulators: "“You opened me once.”"
-        case nil: "It isn’t one of the tools Joy knows."
-        default: "“No comment.”"
+        case .claude: String(localized: "“You’re absolutely right! It was me.”")
+        case .nodeModules: String(localized: "“It’s not just me. There’s one in every project.”")
+        case .docker: String(localized: "“I was only building.”")
+        case .xcode: String(localized: "“Delete me. I’ll be back.”")
+        case .archives: String(localized: "“You might need me. Someday.”")
+        case .emulators: String(localized: "“You opened me once.”")
+        case .simulatorSystems: String(localized: "“I’m only here for one test.”")
+        case .rust: String(localized: "“Wait, I’m still compiling.”")
+        case .jetbrains: String(localized: "“I’m not eating. I’m indexing.”")
+        case nil: String(localized: "It isn’t one of the tools Joy knows.")
+        default: String(localized: "“No comment.”")
         }
     }
 
@@ -159,7 +162,7 @@ extension Case {
         case .docker: Drawing.docker
         case .nodeModules: Drawing.node
         case .claude: Drawing.claude
-        case .xcode, .archives: Drawing.xcode
+        case .xcode, .archives, .deviceSupport, .simulatorSystems: Drawing.xcode
         case .emulators: Drawing.android
         default: Drawing.stranger
         }

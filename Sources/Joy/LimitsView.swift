@@ -28,11 +28,11 @@ struct LimitsSection: View {
                 .help("Updated \(age), with your last Claude Code message")
         } else if model.claudeState == .connected {
             ConnectCard(name: "Claude", logo: Logos.claude, color: color,
-                        text: "Connected. Send a message in Claude Code to see your limits.")
+                        text: String(localized: "Connected. Send a message in Claude Code to see your limits."))
         } else if model.claudeState == .notConnected {
             ConnectCard(name: "Claude", logo: Logos.claude, color: color,
-                        text: "Adds Joy to Claude Code's status line. Yours stays the same.",
-                        button: "Connect", action: model.connectClaude)
+                        text: String(localized: "Adds Joy to Claude Code's status line. Yours stays the same."),
+                        button: String(localized: "Connect"), action: model.connectClaude)
         }
     }
 
@@ -41,16 +41,16 @@ struct LimitsSection: View {
             LimitsCard(name: "Codex", logo: Logos.codex, color: .primary, limits: limits)
         } else if model.codex == .signedOut {
             ConnectCard(name: "Codex", logo: Logos.codex, color: .primary,
-                        text: model.signingIn ? "Finish signing in in your browser." : "Opens Codex's own sign-in page.",
-                        button: model.signingIn ? "Waiting…" : "Connect", action: model.signInCodex)
+                        text: model.signingIn ? String(localized: "Finish signing in in your browser.") : String(localized: "Opens Codex's own sign-in page."),
+                        button: model.signingIn ? String(localized: "Waiting…") : String(localized: "Connect"), action: model.signInCodex)
         }
     }
 
     private var age: String {
-        guard let saved = model.claude?.savedAt else { return "just now" }
+        guard let saved = model.claude?.savedAt else { return String(localized: "just now") }
         let minutes = Int(Date.now.timeIntervalSince(saved) / 60)
-        return minutes < 1 ? "just now" : minutes < 60 ? "\(minutes) min ago"
-            : minutes < 1440 ? "\(minutes / 60) h ago" : "\(minutes / 1440) d ago"
+        return minutes < 1 ? String(localized: "just now") : minutes < 60 ? String(localized: "\(minutes) min ago")
+            : minutes < 1440 ? String(localized: "\(minutes / 60) h ago") : String(localized: "\(minutes / 1440) d ago")
     }
 }
 
@@ -143,7 +143,7 @@ private struct LimitRing: View {
             }
             .frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(isSession ? "Session" : "Weekly") · \(window.id)").font(.caption)
+                Text(verbatim: (isSession ? String(localized: "Session") : String(localized: "Weekly")) + " · " + window.id).font(.caption)
                 Text(resets).font(.caption2).foregroundStyle(.secondary)
             }
         }
@@ -153,9 +153,9 @@ private struct LimitRing: View {
 
     /// A session ends within hours, so the time matters. A week needs the day, except on its last day.
     private var resets: String {
-        if window.used == nil { return "Has reset" }
+        if window.used == nil { return String(localized: "Has reset") }
         return isSession || Calendar.current.isDateInToday(window.resets)
-            ? "Resets at " + window.resets.formatted(date: .omitted, time: .shortened)
-            : "Resets " + window.resets.formatted(.dateTime.day().month(.abbreviated))
+            ? String(localized: "Resets at \(window.resets.formatted(date: .omitted, time: .shortened))")
+            : String(localized: "Resets \(window.resets.formatted(.dateTime.day().month(.abbreviated)))")
     }
 }

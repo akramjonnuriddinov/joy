@@ -67,9 +67,9 @@ struct GrowthSection: View {
     }
 
     static func text(_ growth: History.Growth) -> String {
-        (["My Mac since \(day(growth.since)): \(growth.total.asChange)"]
+        ([String(localized: "My Mac since \(day(growth.since)): \(growth.total.asChange)")]
             + growth.changes.map { "\($0.title) \($0.bytes.asChange)" }
-            + ["", "Measured by Joy: https://joyap.netlify.app/?ref=joy"]).joined(separator: "\n")
+            + ["", String(localized: "Measured by Joy: https://joyap.netlify.app/?ref=joy")]).joined(separator: "\n")
     }
 
     static func day(_ date: Date) -> String { date.formatted(.dateTime.day().month(.abbreviated)) }

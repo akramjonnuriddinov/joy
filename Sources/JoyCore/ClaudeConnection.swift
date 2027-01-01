@@ -8,7 +8,7 @@ public struct ClaudeConnection: Sendable {
     public enum Failure: LocalizedError {
         case settings
         public var errorDescription: String? {
-            "Joy couldn't safely change Claude Code's settings, so it left them alone."
+            String(localized: "Joy couldn't safely change Claude Code's settings, so it left them alone.")
         }
     }
 

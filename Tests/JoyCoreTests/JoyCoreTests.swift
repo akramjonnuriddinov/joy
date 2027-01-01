@@ -97,14 +97,14 @@ final class JoyCoreTests: XCTestCase {
                                   withDestinationURL: home.appending(path: "Documents"))
         let list = try Choices.list(.codex, home: home)
         XCTAssertEqual(Set(list.map(\.id)), ["one", "two"])
-        XCTAssertEqual(list.first?.detail, "1 image")
+        XCTAssertEqual(list.first?.detail, "Images: 1")
         XCTAssertNotNil(list.first?.preview)
 
         let remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
         for bad in ["..", "../history.txt", "", "link", "missing"] {
-            XCTAssertThrowsError(try Choices.delete([bad], of: .codex, home: home, trash: remove), bad)
+            XCTAssertThrowsError(try Choices.delete([bad], of: .codex, home: home, trash: { try remove($0); return nil }), bad)
         }
-        try Choices.delete(["one"], of: .codex, home: home, trash: remove)
+        try Choices.delete(["one"], of: .codex, home: home, trash: { try remove($0); return nil })
         XCTAssertFalse(exists(".codex/generated_images/one"))
         XCTAssertTrue(exists(".codex/generated_images/two/b.png"))
         XCTAssertTrue(exists(".codex/history.txt"))
@@ -142,9 +142,9 @@ final class JoyCoreTests: XCTestCase {
         let remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
         let used: (String) -> Bool = { $0.hasSuffix("2.1.10") }
         for bad in ["2.1.11", "2.1.10", "bundles"] {
-            XCTAssertThrowsError(try Choices.delete([bad], of: .claude, home: home, isUsed: used, trash: remove), bad)
+            XCTAssertThrowsError(try Choices.delete([bad], of: .claude, home: home, isUsed: used, trash: { try remove($0); return nil }), bad)
         }
-        try Choices.delete(["vm", "2.1.9"], of: .claude, home: home, isUsed: used, trash: remove)
+        try Choices.delete(["vm", "2.1.9"], of: .claude, home: home, isUsed: used, trash: { try remove($0); return nil })
         XCTAssertFalse(exists("Library/Application Support/Claude/vm_bundles"))
         XCTAssertFalse(exists(versions + "2.1.9"))
         for kept in ["2.1.10", "2.1.11", "bundles"] { XCTAssertTrue(exists(versions + kept), kept) }
@@ -167,8 +167,8 @@ final class JoyCoreTests: XCTestCase {
         XCTAssertTrue(list.allSatisfy { $0.size >= 100_000 })
         let remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
         XCTAssertThrowsError(try Choices.delete(["2.1.10"], of: .claude, home: home,
-                                                isUsed: { $0.contains("bundles/2.1.10@") }, trash: remove))
-        try Choices.delete(["2.1.1"], of: .claude, home: home, isUsed: { _ in false }, trash: remove)
+                                                isUsed: { $0.contains("bundles/2.1.10@") }, trash: { try remove($0); return nil }))
+        try Choices.delete(["2.1.1"], of: .claude, home: home, isUsed: { _ in false }, trash: { try remove($0); return nil })
         XCTAssertFalse(exists(versions + "bundles/2.1.1@abc"))
         XCTAssertThrowsError(try fm.destinationOfSymbolicLink(atPath: home.appending(path: versions + "2.1.1").path))
         XCTAssertTrue(exists(versions + "2.1.10")) // the link still leads to its program
@@ -181,9 +181,9 @@ final class JoyCoreTests: XCTestCase {
             try write(".android/avd/\(name).ini")
         }
         let remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
-        XCTAssertThrowsError(try Choices.delete(["Pixel_8"], of: .emulators, home: home, isUsed: { _ in true }, trash: remove))
+        XCTAssertThrowsError(try Choices.delete(["Pixel_8"], of: .emulators, home: home, isUsed: { _ in true }, trash: { try remove($0); return nil }))
         XCTAssertTrue(exists(".android/avd/Pixel_8.avd"))
-        try Choices.delete(["Pixel_8"], of: .emulators, home: home, isUsed: { _ in false }, trash: remove)
+        try Choices.delete(["Pixel_8"], of: .emulators, home: home, isUsed: { _ in false }, trash: { try remove($0); return nil })
         XCTAssertFalse(exists(".android/avd/Pixel_8.avd"))
         XCTAssertFalse(exists(".android/avd/Pixel_8.ini"))
         XCTAssertTrue(exists(".android/avd/Tablet.avd/data.img"))
@@ -195,7 +195,7 @@ final class JoyCoreTests: XCTestCase {
         try write("Library/Developer/Xcode/Archives/2026-12-24/Runner 2.xcarchive/x")
         XCTAssertEqual(try Choices.list(.archives, home: home).count, 2)
         try Choices.delete(["2026-12-24/Runner 2.xcarchive"], of: .archives, home: home,
-                           trash: { try FileManager.default.removeItem(at: $0) })
+                           trash: { try FileManager.default.removeItem(at: $0); return nil })
         XCTAssertEqual(try Choices.list(.archives, home: home).map(\.id), ["2026-12-24/Runner.xcarchive"])
     }
 
@@ -212,9 +212,9 @@ final class JoyCoreTests: XCTestCase {
         let list = try Choices.list(.codex, home: home)
         XCTAssertEqual(list.map(\.id), ["tools/primary", "one"])
         let remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
-        XCTAssertThrowsError(try Choices.delete(["tools/primary"], of: .codex, home: home, isUsed: { _ in true }, trash: remove))
+        XCTAssertThrowsError(try Choices.delete(["tools/primary"], of: .codex, home: home, isUsed: { _ in true }, trash: { try remove($0); return nil }))
         XCTAssertTrue(exists(".cache/codex-runtimes/primary/node"))
-        try Choices.delete(Set(list.map(\.id)), of: .codex, home: home, isUsed: { _ in false }, trash: remove)
+        try Choices.delete(Set(list.map(\.id)), of: .codex, home: home, isUsed: { _ in false }, trash: { try remove($0); return nil })
         XCTAssertFalse(exists(".cache/codex-runtimes/primary"))
         XCTAssertFalse(exists(".codex/generated_images/one"))
         XCTAssertTrue(exists(".codex/sessions/chat.jsonl"))
@@ -227,12 +227,12 @@ final class JoyCoreTests: XCTestCase {
         try write(".cursor/extensions/e")
         XCTAssertEqual(try Choices.list(.cursor, home: home).map(\.id), ["snapshots", "caches"])
         let remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
-        XCTAssertThrowsError(try Choices.delete(["caches"], of: .cursor, home: home, isUsed: { _ in true }, trash: remove))
-        try Choices.delete(["caches"], of: .cursor, home: home, isUsed: { _ in false }, trash: remove)
+        XCTAssertThrowsError(try Choices.delete(["caches"], of: .cursor, home: home, isUsed: { _ in true }, trash: { try remove($0); return nil }))
+        try Choices.delete(["caches"], of: .cursor, home: home, isUsed: { _ in false }, trash: { try remove($0); return nil })
         XCTAssertFalse(exists(cursor + "Cache"))
         XCTAssertFalse(exists(cursor + "logs"))
         XCTAssertTrue(exists(cursor + "snapshots/c"))
-        try Choices.delete(["snapshots"], of: .cursor, home: home, isUsed: { _ in false }, trash: remove)
+        try Choices.delete(["snapshots"], of: .cursor, home: home, isUsed: { _ in false }, trash: { try remove($0); return nil })
         XCTAssertFalse(exists(cursor + "snapshots"))
         for kept in [cursor + "User/globalStorage/state.vscdb", cursor + "Local Storage/d", ".cursor/extensions/e"] {
             XCTAssertTrue(exists(kept), kept)
@@ -266,9 +266,9 @@ final class JoyCoreTests: XCTestCase {
         XCTAssertEqual(size, list.reduce(0) { $0 + $1.size })
 
         let remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
-        XCTAssertThrowsError(try Choices.delete([list[1].id], of: .nodeModules, home: home, isUsed: { _ in true }, trash: remove))
+        XCTAssertThrowsError(try Choices.delete([list[1].id], of: .nodeModules, home: home, isUsed: { _ in true }, trash: { try remove($0); return nil }))
         XCTAssertTrue(exists("Developer/mono/node_modules"))
-        try Choices.delete([list[1].id], of: .nodeModules, home: home, isUsed: { _ in false }, trash: remove)
+        try Choices.delete([list[1].id], of: .nodeModules, home: home, isUsed: { _ in false }, trash: { try remove($0); return nil })
         XCTAssertFalse(exists("Developer/mono/node_modules"))
         XCTAssertFalse(exists("Developer/mono/packages/web/node_modules"))
         for kept in ["Developer/mono/packages/web/src/app.ts", "Developer/mono/package.json", "Developer/plain/node_modules/c",
@@ -491,13 +491,6 @@ final class JoyCoreTests: XCTestCase {
         XCTAssertEqual(SystemData.appName("com.google.antigravity"), "Antigravity")
         XCTAssertEqual(SystemData.appName("6N38VWS5BX.com.company.Some-App"), "Some App")
         XCTAssertEqual(SystemData.appName("com.spotify.client"), "Spotify")
-    }
-
-    func testReadsSimulatorSystems() {
-        let json = #"{"A":{"version":"26.4","sizeBytes":8000000000,"runtimeIdentifier":"com.apple.CoreSimulator.SimRuntime.iOS-26-4"},"B":{"version":"1"}}"#
-        let parts = SystemData.parseSimulatorSystems(Data(json.utf8))
-        XCTAssertEqual(parts.map(\.title), ["iOS 26.4 simulator system"])
-        XCTAssertEqual(parts.map(\.size), [8_000_000_000])
     }
 
     /// Emulators have their own row, so only the rest of .android may be counted here.

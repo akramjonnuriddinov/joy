@@ -12,7 +12,7 @@ public struct History: Codable, Equatable, Sendable {
         public let junk: Junk?
         public let bytes: Int64
         public var id: String { junk?.rawValue ?? "other" }
-        public var title: String { junk?.title ?? "Everything else" }
+        public var title: String { junk?.title ?? String(localized: "Everything else") }
     }
 
     public struct Growth: Equatable, Sendable {

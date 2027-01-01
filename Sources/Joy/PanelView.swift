@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PanelView: View {
     @ObservedObject var model: Model
+    var openTools: () -> Void = {}
 
     @State private var contentHeight: CGFloat = 0
 
@@ -41,13 +42,36 @@ struct PanelView: View {
                 Divider()
             }
             // One long list at a time, so the panel fits on the screen.
-            if !model.showsSystemData, !model.showsGrowth, !model.showsCase {
+            if !model.showsSystemData, !model.showsGrowth, !model.showsCase, !model.showsSettings {
                 storage
                 Divider()
             }
             SystemDataSection(model: model)
-            if let message = model.message { note("info.circle", message).fontWeight(.medium) }
+            Divider()
+            moreTools
+            if let message = model.message {
+                HStack(alignment: .firstTextBaseline) {
+                    note("info.circle", message).fontWeight(.medium)
+                    if let undo = model.undo {
+                        Spacer()
+                        Button("Put back") { model.putBack(undo) }.controlSize(.small)
+                    }
+                }
+            }
             if model.showsSettings { SettingsView(model: model) }
+        }
+    }
+
+    private var moreTools: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("More tools")
+                Text("Disk map, big files, duplicates, apps").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(action: openTools) { Text("Open").frame(maxWidth: .infinity) }
+                .controlSize(.small)
+                .frame(width: 62)
         }
     }
 
@@ -56,7 +80,7 @@ struct PanelView: View {
             HStack {
                 Text("Clean Up Storage").font(.headline)
                 Spacer()
-                if model.total > 0 { Pill(text: "\(model.found) \(model.found == 1 ? "item" : "items") · \(model.total.asSize)") }
+                if model.total > 0 { Pill(text: String(localized: "Items: \(model.found)") + " · " + model.total.asSize) }
             }
             .padding(.bottom, 8)
             ForEach(model.rows) { junk in
@@ -65,7 +89,7 @@ struct PanelView: View {
             }
             if !model.clean.isEmpty {
                 Divider()
-                note("checkmark.circle", "Already clean: " + model.clean.map(\.title).joined(separator: ", "), color: .green)
+                note("checkmark.circle", String(localized: "Already clean: \(model.clean.map(\.title).joined(separator: ", "))"), color: .green)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 9)
             }
@@ -82,7 +106,7 @@ struct PanelView: View {
                     Text(space.free.asSize).font(.title3.bold()).monospacedDigit()
                     Text("free of \(space.total.asSize)").foregroundStyle(.secondary)
                     Spacer()
-                    Pill(text: "\(Int((used * 100).rounded()))% used", color: model.isLow ? .red : .primary)
+                    Pill(text: String(localized: "\(Int((used * 100).rounded()))% used"), color: model.isLow ? .red : .primary)
                 }
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
@@ -160,6 +184,37 @@ private struct Pill: View {
     }
 }
 
+/// Exactly what Clean deletes.
+private struct PreviewList: View {
+    let junk: Junk
+    let pieces: [Piece]?
+
+    var body: some View {
+        if junk == .docker {
+            Text("Docker clears it itself, with this command:").font(.caption)
+            Text(verbatim: "docker builder prune --all --force").font(.caption.monospaced()).textSelection(.enabled)
+        } else if let pieces {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 4) {
+                    ForEach(pieces) { piece in
+                        HStack {
+                            Text(piece.url.path.shortPath).lineLimit(1).truncationMode(.middle).help(piece.url.path)
+                            Spacer()
+                            Text(piece.size.asSize).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                        .frame(height: 15)
+                    }
+                }
+                .padding(.trailing, 10)
+            }
+            .font(.caption)
+            .frame(height: min(CGFloat(pieces.count) * 19, 114))
+        } else {
+            HStack { ProgressView().controlSize(.small); Text("Looking at what would go…").font(.caption) }
+        }
+    }
+}
+
 struct JunkRow: View {
     let junk: Junk
     @ObservedObject var model: Model
@@ -188,11 +243,15 @@ struct JunkRow: View {
             }
             if model.choosing == junk { ChooserView(junk: junk, model: model) }
             if junk.isSafe, model.confirming == junk, let size {
-                HStack {
-                    Text("Delete \(size.asSize)? This can't be undone.").font(.caption)
-                    Spacer()
-                    Button("Cancel") { model.confirming = nil }
-                    Button("Delete", role: .destructive) { model.clean(junk) }.tint(.red)
+                VStack(alignment: .leading, spacing: 8) {
+                    PreviewList(junk: junk, pieces: model.preview)
+                    Text(junk.after).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Text("Delete \(size.asSize)? This can't be undone.").font(.caption)
+                        Spacer()
+                        Button("Cancel") { model.confirming = nil }
+                        Button("Delete", role: .destructive) { model.clean(junk) }.tint(.red)
+                    }
                 }
                 .controlSize(.small)
                 .padding(8)
@@ -213,7 +272,7 @@ struct JunkRow: View {
             ProgressView().controlSize(.small)
         } else if junk.isSafe {
             // Green means it can all be made again.
-            Button { model.confirming = junk } label: { Text("Clean").foregroundStyle(.white).frame(maxWidth: .infinity) }
+            Button { model.askToClean(junk) } label: { Text("Clean").foregroundStyle(.white).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)
                 .tint(Color(red: 0.16, green: 0.5, blue: 0.27))
                 .controlSize(.small)

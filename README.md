@@ -1,8 +1,8 @@
 # Joy
 
-**Your Mac is full. Joy shows you why.**
+**Track your AI limits. Reclaim your disk space.**
 
-Joy is a free menu bar app for Mac developers. It tells you which developer tool filled your Mac since last week, and helps you clean it. It also shows your Claude and Codex limits.
+A free Mac menu bar app for developers using Claude Code, Codex, Docker and Xcode. It tells you which tool filled your Mac since last week, and helps you clean it.
 
 ![Joy showing free space, what grew since last week, Claude and Codex limits, and a list of things to clean up](docs/readme.png)
 
@@ -30,14 +30,14 @@ Joy names a tool only when it explains at least half of the missing space. Other
 
 ## What it cleans
 
-**One click.** Your tools make or download these again when they need them.
+**One click.** Your tools make or download these again when they need them. Before you confirm, Joy shows each folder, its size, and what you will notice afterwards.
 
 | | |
 |---|---|
 | Docker build cache | Images, containers and volumes stay |
 | Xcode build files | Made again on the next build |
 | Gradle cache | The next Android build is slower once |
-| Package downloads | npm, Yarn, pnpm, Go, Swift, Homebrew, CocoaPods, pip, Composer |
+| Package downloads | npm, Yarn, pnpm, Bun, Deno, Go, Rust, Swift, Homebrew, CocoaPods, pip, uv, Composer |
 
 **You choose.** Joy lists each one with its size.
 
@@ -46,16 +46,37 @@ Joy names a tool only when it explains at least half of the missing space. Other
 | node_modules | By project, oldest first |
 | Android emulators | The apps inside go too |
 | iOS simulators | The apps inside go too |
+| iOS simulator systems | Old iOS versions, about 8 GB each. The newest one is locked, because Xcode needs it |
+| Rust build files | By project, only folders that Cargo marked as its own |
+| JetBrains and Android Studio | Search indexes and downloads. Your Local History stays |
+| Xcode device files | For iPhones you connected before |
 | Xcode archives | Old builds of released apps |
 | Claude, Codex and Cursor files | Old versions, images, tools and caches. Never your chats or settings |
 
 Joy also shows what fills **System Data**, in plain words. It only shows those items and doesn't delete them.
 
+## More tools
+
+These open in their own window.
+
+- **Disk map.** Your folders as boxes or rings. Click to go inside. It only shows them.
+- **Biggest files.** The 100 biggest files. It only shows them.
+- **Duplicates.** Your own files over 1 MB with exactly the same contents. Joy doesn't look inside apps, code projects, the Library or hidden folders, because copies there are often needed. One file of each group always stays, and every copy is compared again just before it goes.
+- **Remove apps.** Shows the files an app leaves behind. Joy ticks only what carries the app's own ID. Things that only have the same name are yours to check.
+- **Cleaned so far.** What you cleaned with Joy, with a **Put back** button for things that are still in the Trash.
+- **What Joy can see.** Folders that macOS keeps private, and how to allow them if you want.
+
+## Ask Claude about your disk
+
+Turn on **Let Claude Code ask Joy about my disk** in Settings. Then ask in a new session: "What filled my Mac?" Joy runs as a local MCP server that can only read. It has no way to delete anything.
+
+When you ask, the folder names and sizes in the answer go to Claude, like everything else in your chat.
+
 ## How does it know what is safe?
 
-It doesn't guess. Developer tools keep their caches in known places, and Joy only cleans [a fixed list of them](Sources/JoyCore/Junk.swift).
+It doesn't guess. Developer tools keep their caches in known places, and the panel only cleans [a fixed list of them](Sources/JoyCore/Junk.swift). Duplicates and apps are the exception: there you choose the files yourself.
 
-- What you choose goes to the **Trash**, so you can put it back. The exception is iOS simulators, which Apple's own tool deletes right away.
+- What you choose goes to the **Trash**, so you can put it back. The exceptions are iOS simulators and their systems, which Apple's own tool deletes right away.
 - One-click caches are deleted right away.
 - Docker's cache is cleared by Docker itself, with `docker builder prune`.
 - In the lists you choose from, things that are in use are locked.
@@ -66,7 +87,7 @@ Joy reads Claude limits from Claude Code's status line, only after you click **C
 
 ## Privacy
 
-No account and no ads. Joy counts its first opening. Once a day it checks for updates and counts one active Mac, with only the Joy and macOS versions. You can turn the daily check off in Settings. It never sends your name, files or limits.
+No account and no ads. Joy counts its first opening. Once a day it checks for updates and counts one active Mac, with only the Joy and macOS versions. You can turn the daily check off in Settings. Joy itself never sends your name, files or limits anywhere. If you connect Claude Code, your questions and Joy's answers go to Claude.
 
 ## Build it yourself
 
@@ -79,6 +100,10 @@ swift test
 ./build.sh
 open build/Joy.app
 ```
+
+## Languages
+
+English, Russian and Uzbek. Joy follows your Mac, or you can choose in Settings. The texts are in [Languages](Languages), and `python3 Tools/languages.py` checks that none is missing.
 
 ## Found a problem, or something Joy should clean?
 

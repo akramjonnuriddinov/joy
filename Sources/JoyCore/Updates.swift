@@ -18,10 +18,10 @@ public enum Updates {
         case download, damaged, place, system(String)
         public var errorDescription: String? {
             switch self {
-            case .download: "Couldn't download the update. Check your internet and try again."
-            case .damaged: "The update didn't pass the safety check, so Joy didn't install it."
-            case .place: "Joy can't replace itself here. Move Joy to Applications, open it there and try again."
-            case .system(let version): "The new Joy needs macOS \(version) or newer."
+            case .download: String(localized: "Couldn't download the update. Check your internet and try again.")
+            case .damaged: String(localized: "The update didn't pass the safety check, so Joy didn't install it.")
+            case .place: String(localized: "Joy can't replace itself here. Move Joy to Applications, open it there and try again.")
+            case .system(let version): String(localized: "The new Joy needs macOS \(version) or newer.")
             }
         }
     }

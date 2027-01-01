@@ -9,6 +9,11 @@ final class Model: ObservableObject {
     @Published private(set) var cleaning: Junk?
     @Published private(set) var message: String?
     @Published var confirming: Junk?
+    /// Exactly what Clean would delete. nil while Joy is still looking.
+    @Published private(set) var preview: [Piece]?
+    @Published private(set) var journal = Journal.load()
+    /// The newest thing that can still come back from the Trash.
+    @Published private(set) var undo: UUID?
     @Published private(set) var choosing: Junk?
     /// nil while the list is loading.
     @Published private(set) var choices: [Choice]?
@@ -196,7 +201,7 @@ final class Model: ObservableObject {
         guard let caught, cleaning == nil, !scanning else { return }
         closeChooser()
         guard let suspect = caught.suspect else { return toggleSystemData() }
-        if suspect.isSafe { confirming = suspect } else { toggleChooser(suspect) }
+        if suspect.isSafe { askToClean(suspect) } else { toggleChooser(suspect) }
     }
 
     #if !SHARE
@@ -254,7 +259,7 @@ final class Model: ObservableObject {
         guard timer != nil, notifies, !notificationsBlocked, let free = space?.free else { return }
         if alert.shouldWarn(free: free, limit: lowLimit) {
             let culprit = growth.flatMap { growth in
-                growth.culprit.map { "\($0.title) \($0.bytes.asChange) since \(GrowthSection.day(growth.since))" }
+                growth.culprit.map { String(localized: "\($0.title) \($0.bytes.asChange) since \(GrowthSection.day(growth.since))") }
             }
             Task { await notifier.warn(free: free.asSize, culprit: culprit) }
         }
@@ -277,12 +282,37 @@ final class Model: ObservableObject {
         scan()
     }
 
+    // MARK: Claude can ask Joy
+
+    private let askConnection = AskConnection(program: Bundle.main.executablePath ?? "")
+    @Published private(set) var claudeCanAsk = false
+    @Published private(set) var changingAsk = false
+    var canConnectAsk: Bool { Bundle.main.bundleIdentifier != nil && askConnection.isPossible }
+
+    func refreshAsk() { claudeCanAsk = askConnection.isOn }
+
+    func setAsk(_ on: Bool) {
+        guard !changingAsk else { return }
+        changingAsk = true
+        message = nil
+        Task {
+            let connection = askConnection
+            let problem = await Task.detached { () -> String? in
+                do { try connection.set(on); return nil } catch { return error.localizedDescription }
+            }.value
+            refreshAsk()
+            changingAsk = false
+            message = problem ?? (on ? String(localized: "Ready. In a new Claude Code session, ask: “What filled my Mac?”") : nil)
+        }
+    }
+
     func scan() {
         guard !scanning, cleaning == nil else { return }
         refreshLimits(now: true)
         systemDataMeasuredAt = .distantPast
         scanning = true
         message = nil
+        undo = nil
         closeChooser()
         let before = results, earlier = measuredAt, now = Date.now
         Task {
@@ -300,10 +330,45 @@ final class Model: ObservableObject {
         }
     }
 
+    /// Shows what would go before anything does.
+    func askToClean(_ junk: Junk) {
+        guard junk.isSafe, cleaning == nil, !scanning else { return }
+        closeChooser()
+        message = nil
+        undo = nil
+        confirming = junk
+        preview = nil
+        Task {
+            let list = await Task.detached(priority: .userInitiated) { Cleaner.preview(junk) }.value
+            if confirming == junk { preview = list }
+        }
+    }
+
+    // MARK: History
+
+    func record(_ title: String, bytes: Int64, trashed: [Trashed] = []) {
+        let entry = journal.add(title, bytes: bytes, trashed: trashed)
+        journal.save()
+        undo = trashed.isEmpty ? nil : entry.id
+    }
+
+    /// Returns what went wrong, if anything.
+    @discardableResult
+    func putBack(_ id: UUID) -> String? {
+        guard cleaning == nil else { return nil }
+        var problem: String?
+        do { try journal.putBack(id) } catch { problem = error.localizedDescription }
+        journal.save()
+        if problem == nil { scan() }
+        undo = nil
+        message = problem ?? String(localized: "Back in its old place")
+        return problem
+    }
+
     func clean(_ junk: Junk) {
         guard junk.isSafe, cleaning == nil, !scanning, !updating else { return }
         closeChooser()
-        run(junk) {
+        run(junk) { _ in
             try Cleaner.clean(junk)
         }
     }
@@ -353,10 +418,12 @@ final class Model: ObservableObject {
         closeChooser()
         showsSettings = false
         message = nil
+        undo = nil
     }
 
     func toggleSettings() {
         closeChooser()
+        refreshAsk()
         showsSettings.toggle()
     }
 
@@ -410,36 +477,44 @@ final class Model: ObservableObject {
     func deleteSelected() {
         guard let junk = choosing, confirming == junk, !selected.isEmpty, cleaning == nil, !scanning, !updating else { return }
         let ids = selected
-        run(junk, done: junk != .simulators ? "Moved to the Trash. Empty the Trash to free the space." : nil) {
-            try Choices.delete(ids, of: junk)
+        let bytes = (choices ?? []).filter { ids.contains($0.id) }.reduce(0) { $0 + $1.size }
+        run(junk, bytes: bytes) { trashed in
+            try Choices.delete(ids, of: junk, trashed: trashed)
         }
     }
 
     // MARK: Running a deletion
 
-    private func run(_ junk: Junk, done: String? = nil, _ work: @escaping @Sendable () throws -> Void) {
+    /// `bytes`: the size of the chosen items. Without it, Joy measures before and after.
+    private func run(_ junk: Junk, bytes: Int64? = nil, _ work: @escaping @Sendable ((Trashed) -> Void) throws -> Void) {
         confirming = nil
         cleaning = junk
         message = nil
+        undo = nil
+        let old = max(size(junk), 0)
         Task {
             let before = Disk.space()?.free ?? 0
-            let error = await Task.detached { () -> String? in
-                do { try work(); return nil } catch { return error.localizedDescription }
+            let (error, trashed) = await Task.detached { () -> (String?, [Trashed]) in
+                var trashed: [Trashed] = []
+                do { try work { trashed.append($0) }; return (nil, trashed) } catch { return (error.localizedDescription, trashed) }
             }.value
             try? await Task.sleep(for: .seconds(2)) // macOS frees the space a moment later
             results[junk] = await Task.detached { Scanner.measure(junk) }.value
             space = Disk.space()
             remember()
             if error == nil, caught?.suspect == junk { dropCase() }
+            // After a problem, only count what really went.
+            let gone = error == nil ? bytes ?? old - max(size(junk), 0) : old - max(size(junk), 0)
+            if gone > 0 || !trashed.isEmpty { record(junk.title, bytes: gone, trashed: trashed) }
             let freed = (space?.free ?? 0) - before
             if let error {
                 message = error
-            } else if let done {
-                message = done
+            } else if !trashed.isEmpty {
+                message = String(localized: "Moved to the Trash. Empty the Trash to free the space.")
             } else if freed > 1_000_000 {
-                message = "Freed \(freed.asSize)"
+                message = String(localized: "Freed \(freed.asSize)")
             } else {
-                message = "Cleaned. The free space can take a minute to update."
+                message = String(localized: "Cleaned. The free space can take a minute to update.")
             }
             cleaning = nil
             if choosing == junk { loadChoices(junk) }
@@ -449,4 +524,9 @@ final class Model: ObservableObject {
 
 extension Int64 {
     var asSize: String { formatted(.byteCount(style: .file, spellsOutZero: false)) }
+}
+
+extension String {
+    /// "~/Library" instead of "/Users/name/Library".
+    var shortPath: String { hasPrefix(NSHomeDirectory() + "/") ? "~" + dropFirst(NSHomeDirectory().count) : self }
 }

@@ -36,8 +36,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     func warn(free: String, culprit: String?) async {
         let content = UNMutableNotificationContent()
-        content.title = "Only \(free) free"
-        content.body = (culprit.map { $0 + ". " } ?? "") + "Click Joy in the menu bar to see what you can clean."
+        content.title = String(localized: "Only \(free) free")
+        content.body = (culprit.map { $0 + ". " } ?? "") + String(localized: "Click Joy in the menu bar to see what you can clean.")
         content.sound = .default
         do {
             try await center?.add(UNNotificationRequest(identifier: "low-space", content: content, trigger: nil))
@@ -50,7 +50,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func tell(_ found: Case) async {
         let content = UNMutableNotificationContent()
         content.title = found.headline
-        content.body = found.crime + ". Click to see the poster."
+        content.body = found.crime + ". " + String(localized: "Click to see the poster.")
         content.sound = .default
         do {
             try await center?.add(UNNotificationRequest(identifier: "caught", content: content, trigger: nil))
@@ -76,6 +76,22 @@ enum LoginItem {
 
     static func set(_ on: Bool) throws {
         if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+    }
+}
+
+/// Joy follows the Mac's language, or the one chosen in Settings. macOS reads this when Joy opens.
+enum Language {
+    static let all: [(code: String, name: String)] = [
+        ("", String(localized: "Same as this Mac")), ("en", "English"), ("ru", "Русский"), ("uz", "O‘zbekcha"),
+    ]
+
+    static var current: String {
+        get { UserDefaults.standard.string(forKey: "language") ?? "" }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "language")
+            if newValue.isEmpty { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
+            else { UserDefaults.standard.set([newValue], forKey: "AppleLanguages") }
+        }
     }
 }
 

@@ -12,7 +12,12 @@ public enum Scanner {
         let exists = junk.folders(home: home).contains { FileManager.default.fileExists(atPath: $0.path) }
         switch junk {
         case .docker: return Docker.buildCacheSize()
-        case .nodeModules:
+        case .simulatorSystems:
+            // Without Xcode, xcrun would open an "install developer tools" window.
+            guard FileManager.default.fileExists(atPath: "/Library/Developer/CoreSimulator"), home.path == NSHomeDirectory(),
+                  let list = try? Choices.list(junk, home: home), !list.isEmpty else { return .missing }
+            return .size(list.filter { $0.locked != Choices.newestSystem }.reduce(0) { $0 + $1.size })
+        case .nodeModules, .rust:
             let list = (try? Choices.list(junk, home: home)) ?? []
             return list.isEmpty ? .missing : .size(list.reduce(0) { $0 + $1.size })
         case _ where !exists: return .missing
