@@ -117,6 +117,14 @@
   .posters img { display: block; width: 100%; height: auto; border-radius: 12px; }
   .posters img:nth-child(1) { rotate: -1.5deg; }
   .posters img:nth-child(3) { rotate: 1.5deg; }
+  .shot { display: block; width: 100%; height: auto; margin-top: 64px; }
+  .beside { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 56px; align-items: center; margin-top: 56px; }
+  .beside .shot { margin-top: 0; }
+  .beside p { color: var(--soft); font-size: 16px; margin-top: 4px; }
+  .beside div > div + div { margin-top: 28px; }
+  .all { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 32px; margin-top: 72px; }
+  .all ol { list-style: none; padding: 0; margin-top: 14px; font-size: 15px; line-height: 1.4; }
+  .all li { border-top: 1px solid var(--line); padding-top: 10px; }
   .credit { margin-top: 14px; font-size: 14px; color: var(--dim); }
   footer { border-top: 1px solid var(--line); padding: 28px 0 48px; font-size: 14px; color: var(--dim); }
 
@@ -130,12 +138,13 @@
     .hero { grid-template-columns: minmax(0, 1fr); }
     .pitch { padding-top: 40px; }
     .panel { width: 100%; max-width: 400px; justify-self: center; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid, .all { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .beside { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   }
   @media (max-width: 680px) {
     .posters { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; margin-top: 48px; padding: 10px 6px; }
     .posters img { scroll-snap-align: center; }
-    .top, .three { grid-template-columns: minmax(0, 1fr); }
+    .top, .three, .all { grid-template-columns: minmax(0, 1fr); }
     .rings { grid-template-columns: 1fr 1fr; }
     nav a:not(.pill) { display: none; }
     .grid { gap: 28px 20px; }
@@ -149,7 +158,9 @@
     <a class="name" href="/"><img src="icon.png" alt="">Joy</a>
     <nav>
       <a href="#filled">What filled it</a>
+      <a href="#map">Disk map</a>
       <a href="#cleans">What it cleans</a>
+      <a href="#all">All features</a>
       <a href="https://github.com/akramjonnuriddinov/joy">Source</a>
       <a class="pill" href="#install">Install</a>
     </nav>
@@ -175,7 +186,7 @@
         </div>
         <p class="promise">Joy only looks first. Nothing is deleted until you click.</p>
         <p class="small">Paste it into Terminal. <a href="install.sh">Read the script</a>, <a href="https://github.com/akramjonnuriddinov/joy" data-goatcounter-click="source" data-goatcounter-title="Open the code">see all the code on GitHub</a>, or <a class="dmg" href="Joy.dmg" download data-goatcounter-click="download" data-goatcounter-title="Download DMG">download the DMG</a>.</p>
-        <p class="small">Free, about 1 MB. macOS 14 or newer, Apple silicon and Intel.</p>
+        <p class="small">Free, about 2 MB. macOS 14 or newer, Apple silicon and Intel.</p>
       </div>
 
       <div class="panel" role="group" aria-label="Joy, a demo you can click">
@@ -215,6 +226,26 @@
     </div>
   </section>
 
+  <section id="map">
+    <div class="wrap">
+      <div class="top">
+        <h2>Your whole disk<br>on one map.</h2>
+        <p>The bigger the box, the more space it takes. Click a folder to go inside, or right-click to open it in Finder.</p>
+      </div>
+      <img class="shot" src="map.png" width="1920" height="1240" loading="lazy" alt="Joy’s disk map: folders as boxes. Library takes 104 GB, and Docker is the biggest part of it.">
+      <div class="beside">
+        <img class="shot" src="rings.png" width="1920" height="1240" loading="lazy" alt="The same folders as rings, with the total size in the middle.">
+        <div>
+          <div><h3>Boxes or rings</h3><p>Two ways to see the same folders. The map only looks and never deletes.</p></div>
+          <div><h3>Biggest files</h3><p>The 100 biggest files in your home folder, in one list.</p></div>
+          <div><h3>Duplicates</h3><p>Files with exactly the same contents. One of them always stays.</p></div>
+          <div><h3>Remove apps</h3><p>Remove an app together with the files it leaves behind.</p></div>
+        </div>
+      </div>
+      <p class="credit">The real app, with example folders.</p>
+    </div>
+  </section>
+
   <section id="caught">
     <div class="wrap">
       <div class="top">
@@ -239,7 +270,7 @@
       <h3 class="kind">One click. Your tools make these again when they need them.</h3>
       <div class="grid">
         <div><h3>Docker build cache</h3><p>Containers, images and databases stay</p></div>
-        <div><h3>Package downloads</h3><p>npm, Yarn, pnpm, Go, Swift, Homebrew, pip and more</p></div>
+        <div><h3>Package downloads</h3><p>npm, pnpm, Go, Rust, Swift, Homebrew, pip and more</p></div>
         <div><h3>Xcode build files</h3><p>Made again on the next build</p></div>
         <div><h3>Gradle cache</h3><p>The next Android build is slower once</p></div>
       </div>
@@ -248,7 +279,11 @@
         <div><h3>node_modules</h3><p>By project, oldest first</p></div>
         <div><h3>Android emulators</h3><p>The apps inside go too</p></div>
         <div><h3>iOS simulators</h3><p>The apps inside go too</p></div>
+        <div><h3>iOS simulator systems</h3><p>Old iOS versions, about 8 GB each</p></div>
         <div><h3>Xcode archives</h3><p>Old builds of released apps</p></div>
+        <div><h3>Xcode device files</h3><p>For iPhones you connected before</p></div>
+        <div><h3>Rust build files</h3><p>By project, oldest first</p></div>
+        <div><h3>JetBrains and Android Studio</h3><p>Search indexes. Local History stays</p></div>
         <div><h3>Claude files</h3><p>Old versions, never your chats</p></div>
         <div><h3>Codex files</h3><p>Images and tools, never your chats</p></div>
         <div><h3>Cursor files</h3><p>Caches and logs, never your chats</p></div>
@@ -293,7 +328,22 @@
       <div class="grid three">
         <div><h3>Your chats and settings</h3><p>Joy never deletes your Claude, Codex or Cursor chats and settings.</p></div>
         <div><h3>Your status line</h3><p>To show Claude limits, Joy adds itself to Claude Code’s status line, only if you click Connect. Yours keeps working, and you can disconnect in Settings.</p></div>
-        <div><h3>Your privacy</h3><p>No account and no ads. Joy counts its first opening, and once a day it checks for updates and counts one active Mac, with only the Joy and macOS versions. You can turn the daily check off in Settings. It never sends your name, files or limits. This site counts visits and clicks without cookies.</p></div>
+        <div><h3>Your privacy</h3><p>No account and no ads. Joy counts its first opening, and once a day it checks for updates and counts one active Mac, with only the Joy and macOS versions. You can turn the daily check off in Settings. Joy itself never sends your name, files or limits. If you let Claude Code ask Joy about your disk, folder names and sizes go to Claude with your chat. This site counts visits and clicks without cookies.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="all">
+    <div class="wrap">
+      <div class="top">
+        <h2>22 features.<br>All free.</h2>
+        <p>Everything Joy can do today, in version 0.6.</p>
+      </div>
+      <div class="all">
+        <div><h3>Find what fills your Mac</h3><ol><li>Free space in the menu bar</li><li>What grew since last week</li><li>Posters of the tool that ate your disk</li><li>A warning when space is low</li><li>System Data, explained in plain words</li><li>Disk map, as boxes or rings</li><li>The 100 biggest files</li></ol></div>
+        <div><h3>Clean it</h3><ol><li>4 kinds of junk in one click</li><li>11 more kinds where you choose</li><li>Duplicate files</li><li>Apps and the files they leave</li></ol></div>
+        <div><h3>Stay safe</h3><ol><li>See every folder and size before you delete</li><li>See what happens after</li><li>Put things back from the Trash</li><li>A history of what you cleaned</li><li>A list of folders macOS hides from Joy</li></ol></div>
+        <div><h3>AI and every day</h3><ol><li>Claude limits: session and week</li><li>Codex limits: session and week</li><li>Ask Claude Code what fills your disk</li><li>Updates in one click</li><li>Opens when you log in, if you want</li><li>English, Russian and Uzbek</li></ol></div>
       </div>
     </div>
   </section>
