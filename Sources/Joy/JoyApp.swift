@@ -70,7 +70,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard let button = item?.button else { return }
         model.panelIsOpen = true
         model.refreshLimits()
-        if let screen = button.window?.screen { model.maxHeight = (smallScreen ? 700 : screen.visibleFrame.height) - 16 }
+        // Without room for the arrow and a gap, macOS puts the panel beside the icon instead of under it.
+        if let screen = button.window?.screen { model.maxHeight = (smallScreen ? 700 : screen.visibleFrame.height) - 48 }
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         // Clicks in other apps, the desktop or the menu bar.
@@ -262,6 +263,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 fflush(stdout)
                 return NSApp.terminate(nil)
             }
+            if CommandLine.arguments.contains("place") {
+                // Run it with --example, so the panel is as tall as it gets.
+                for withWindow in [false, true] {
+                    if withWindow { tools.show(.access) }
+                    for _ in 1...2 {
+                        if !popover.isShown { item?.button?.performClick(nil) }
+                        await report("place-opened")
+                        model.toggleChooser(.emulators); await report("place-tall")
+                        popover.close()
+                    }
+                }
+                fflush(stdout)
+                return NSApp.terminate(nil)
+            }
             item?.button?.performClick(nil)
             await report("opened")
             model.showsSettings = true; await report("settings-open")
@@ -357,6 +372,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         try? await Task.sleep(for: .seconds(1.5))
         guard let view = popover.contentViewController?.view, let window = view.window else { return print(step, "no window") }
         let needed = NSHostingView(rootView: PanelView(model: model)).fittingSize.height
+        if let button = item?.button, let bar = button.window {
+            let icon = bar.convertToScreen(button.convert(button.bounds, to: nil))
+            print(step, abs(window.frame.midX - icon.midX) < 2 ? "under the icon" : "NOT UNDER THE ICON", window.frame.midX - icon.midX)
+        }
         print(step, "shown", popover.isShown, "panel", view.frame.height, "needed", needed, "top", window.frame.maxY)
         if let i = CommandLine.arguments.firstIndex(of: "--probe"), i + 1 < CommandLine.arguments.count,
            let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
